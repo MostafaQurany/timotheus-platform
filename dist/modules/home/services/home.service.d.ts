@@ -1,7 +1,9 @@
 import { ProgramsService } from '../../programs/services/programs.service';
+import { LighthouseService } from '../../lighthouse/services/lighthouse.service';
 export declare class HomeService {
     private readonly programsService;
-    constructor(programsService: ProgramsService);
+    private readonly lighthouseService;
+    constructor(programsService: ProgramsService, lighthouseService: LighthouseService);
     getHomeDashboardData(lang?: string): Promise<{
         success: boolean;
         data: {
@@ -49,7 +51,16 @@ export declare class HomeService {
                 subtitle: string;
                 actionText: string;
                 imageUrl: string;
-                link: string;
+                links: {
+                    id: string;
+                    title: import("../../lighthouse/entities/lighthouse-link.entity").LighthouseLocalizedContent;
+                    description: import("../../lighthouse/entities/lighthouse-link.entity").LighthouseLocalizedContent;
+                    icon: string;
+                    imageUrl: string;
+                    destinationUrl: string;
+                    sortOrder: number;
+                    status: import("../../lighthouse/entities/lighthouse-link.entity").LighthouseLinkStatus;
+                }[];
             };
             aiAssistant: {
                 title: string;

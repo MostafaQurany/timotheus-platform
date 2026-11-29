@@ -37,7 +37,7 @@ export declare class AuthenticationService {
             };
         };
     }>;
-    login(dto: LoginDto, ipAddress?: string, userAgent?: string): Promise<{
+    login(dto: LoginDto, ipAddress?: string, userAgent?: string, allowedRoles?: readonly UserRole[]): Promise<{
         success: boolean;
         data: {
             user: {
@@ -55,7 +55,7 @@ export declare class AuthenticationService {
             };
         };
     }>;
-    refreshTokens(dto: RefreshTokenDto, ipAddress?: string, userAgent?: string): Promise<{
+    refreshTokens(dto: RefreshTokenDto, ipAddress?: string, userAgent?: string, allowedRoles?: readonly UserRole[]): Promise<{
         success: boolean;
         data: {
             user: {
@@ -77,11 +77,11 @@ export declare class AuthenticationService {
         success: boolean;
         message: string;
     }>;
-    forgotPassword(dto: ForgotPasswordDto): Promise<{
+    forgotPassword(dto: ForgotPasswordDto, allowedRoles?: readonly UserRole[]): Promise<{
         success: boolean;
         message: string;
     }>;
-    resetPassword(dto: ResetPasswordDto): Promise<{
+    resetPassword(dto: ResetPasswordDto, allowedRoles?: readonly UserRole[]): Promise<{
         success: boolean;
         message: string;
     }>;

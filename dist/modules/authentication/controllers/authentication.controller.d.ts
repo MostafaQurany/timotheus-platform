@@ -75,6 +75,15 @@ export declare class AuthenticationController {
     }>;
     me(req: any): Promise<{
         success: boolean;
-        data: any;
+        data: {
+            id: any;
+            fullName: any;
+            email: any;
+            role: any;
+            status: any;
+            emailVerifiedAt: any;
+            createdAt: any;
+            updatedAt: any;
+        };
     }>;
 }

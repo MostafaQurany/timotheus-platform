@@ -67,7 +67,12 @@ export class AuthenticationService {
   /**
    * Log in an existing user.
    */
-  async login(dto: LoginDto, ipAddress?: string, userAgent?: string) {
+  async login(
+    dto: LoginDto,
+    ipAddress?: string,
+    userAgent?: string,
+    allowedRoles?: readonly UserRole[],
+  ) {
     const normalizedEmail = dto.email.trim().toLowerCase();
 
     const user = await this.userRepository
@@ -89,6 +94,10 @@ export class AuthenticationService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
+    if (allowedRoles && !allowedRoles.includes(user.role)) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
     if (user.status !== AccountStatus.ACTIVE) {
       throw new UnauthorizedException(`Account is ${user.status}`);
     }
@@ -99,7 +108,12 @@ export class AuthenticationService {
   /**
    * Rotate Refresh Token and return new tokens.
    */
-  async refreshTokens(dto: RefreshTokenDto, ipAddress?: string, userAgent?: string) {
+  async refreshTokens(
+    dto: RefreshTokenDto,
+    ipAddress?: string,
+    userAgent?: string,
+    allowedRoles?: readonly UserRole[],
+  ) {
     const tokenHash = this.passwordService.hashToken(dto.refreshToken);
 
     const session = await this.sessionRepository.findOne({
@@ -120,6 +134,10 @@ export class AuthenticationService {
 
     if (session.user.status !== AccountStatus.ACTIVE) {
       throw new UnauthorizedException('Account is no longer active');
+    }
+
+    if (allowedRoles && !allowedRoles.includes(session.user.role)) {
+      throw new UnauthorizedException('Refresh token is invalid or expired');
     }
 
     return this.createSession(session.user, ipAddress, userAgent);
@@ -147,12 +165,19 @@ export class AuthenticationService {
   /**
    * Handle forgot password request.
    */
-  async forgotPassword(dto: ForgotPasswordDto) {
+  async forgotPassword(
+    dto: ForgotPasswordDto,
+    allowedRoles?: readonly UserRole[],
+  ) {
     const normalizedEmail = dto.email.trim().toLowerCase();
     const user = await this.userRepository.findOne({ where: { email: normalizedEmail } });
 
     // Always return generic success message to prevent user enumeration
-    if (user && user.status === AccountStatus.ACTIVE) {
+    if (
+      user &&
+      user.status === AccountStatus.ACTIVE &&
+      (!allowedRoles || allowedRoles.includes(user.role))
+    ) {
       const rawToken = this.passwordService.generateSecureToken(32);
       const tokenHash = this.passwordService.hashToken(rawToken);
 
@@ -174,14 +199,14 @@ export class AuthenticationService {
 
     return {
       success: true,
-      message: 'If an account exists, password recovery instructions have been sent.',
+      message: 'If an eligible account exists, the recovery request has been accepted.',
     };
   }
 
   /**
    * Reset user password using token.
    */
-  async resetPassword(dto: ResetPasswordDto) {
+  async resetPassword(dto: ResetPasswordDto, allowedRoles?: readonly UserRole[]) {
     const tokenHash = this.passwordService.hashToken(dto.token);
 
     const resetRecord = await this.passwordResetRepository.findOne({
@@ -192,7 +217,11 @@ export class AuthenticationService {
       relations: ['user'],
     });
 
-    if (!resetRecord || resetRecord.usedAt) {
+    if (
+      !resetRecord ||
+      resetRecord.usedAt ||
+      (allowedRoles && !allowedRoles.includes(resetRecord.user.role))
+    ) {
       throw new BadRequestException('Reset token is invalid or has expired');
     }
 

@@ -12,12 +12,15 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.HomeService = void 0;
 const common_1 = require("@nestjs/common");
 const programs_service_1 = require("../../programs/services/programs.service");
+const lighthouse_service_1 = require("../../lighthouse/services/lighthouse.service");
 let HomeService = class HomeService {
-    constructor(programsService) {
+    constructor(programsService, lighthouseService) {
         this.programsService = programsService;
+        this.lighthouseService = lighthouseService;
     }
     async getHomeDashboardData(lang = 'en') {
         const featuredPrograms = await this.programsService.getFeaturedPrograms();
+        const lighthouseLinks = await this.lighthouseService.findPublishedForHome();
         return {
             success: true,
             data: {
@@ -50,7 +53,7 @@ let HomeService = class HomeService {
                     subtitle: 'A base for reaching the church, connection links and related services',
                     actionText: 'Discover Links',
                     imageUrl: 'assets/images/lighthouse_scenic.jpg',
-                    link: 'https://lighthouse-mission.org',
+                    links: lighthouseLinks,
                 },
                 aiAssistant: {
                     title: 'AI Assistant',
@@ -78,6 +81,7 @@ let HomeService = class HomeService {
 exports.HomeService = HomeService;
 exports.HomeService = HomeService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [programs_service_1.ProgramsService])
+    __metadata("design:paramtypes", [programs_service_1.ProgramsService,
+        lighthouse_service_1.LighthouseService])
 ], HomeService);
 //# sourceMappingURL=home.service.js.map

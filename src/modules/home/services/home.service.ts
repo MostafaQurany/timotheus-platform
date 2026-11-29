@@ -1,12 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { ProgramsService } from '../../programs/services/programs.service';
+import { LighthouseService } from '../../lighthouse/services/lighthouse.service';
 
 @Injectable()
 export class HomeService {
-  constructor(private readonly programsService: ProgramsService) {}
+  constructor(
+    private readonly programsService: ProgramsService,
+    private readonly lighthouseService: LighthouseService,
+  ) {}
 
   async getHomeDashboardData(lang: string = 'en') {
     const featuredPrograms = await this.programsService.getFeaturedPrograms();
+    const lighthouseLinks = await this.lighthouseService.findPublishedForHome();
 
     return {
       success: true,
@@ -42,7 +47,7 @@ export class HomeService {
             'A base for reaching the church, connection links and related services',
           actionText: 'Discover Links',
           imageUrl: 'assets/images/lighthouse_scenic.jpg',
-          link: 'https://lighthouse-mission.org',
+          links: lighthouseLinks,
         },
         aiAssistant: {
           title: 'AI Assistant',

@@ -11,12 +11,15 @@ const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
 const typeorm_1 = require("@nestjs/typeorm");
 const authentication_module_1 = require("./modules/authentication/authentication.module");
+const admin_module_1 = require("./modules/admin/admin.module");
 const programs_module_1 = require("./modules/programs/programs.module");
 const home_module_1 = require("./modules/home/home.module");
 const user_entity_1 = require("./modules/users/entities/user.entity");
 const session_entity_1 = require("./modules/users/entities/session.entity");
 const password_reset_token_entity_1 = require("./modules/users/entities/password-reset-token.entity");
 const program_entity_1 = require("./modules/programs/entities/program.entity");
+const lighthouse_module_1 = require("./modules/lighthouse/lighthouse.module");
+const lighthouse_link_entity_1 = require("./modules/lighthouse/entities/lighthouse-link.entity");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -42,14 +45,17 @@ exports.AppModule = AppModule = __decorate([
                         session_entity_1.SessionEntity,
                         password_reset_token_entity_1.PasswordResetTokenEntity,
                         program_entity_1.ProgramEntity,
+                        lighthouse_link_entity_1.LighthouseLinkEntity,
                     ],
                     synchronize: config.get('NODE_ENV') === 'development',
                     ssl: config.get('DB_SSL') === 'true' ? { rejectUnauthorized: false } : false,
                 }),
             }),
             authentication_module_1.AuthenticationModule,
+            admin_module_1.AdminModule,
             programs_module_1.ProgramsModule,
             home_module_1.HomeModule,
+            lighthouse_module_1.LighthouseModule,
         ],
     })
 ], AppModule);

@@ -2,10 +2,13 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { resolve } from 'node:path';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const configService = app.get(ConfigService);
 
   // Global Input Validation & Sanitization
   app.useGlobalPipes(
@@ -16,12 +19,25 @@ async function bootstrap() {
     }),
   );
 
-  // Enable CORS for Flutter & Admin Dashboard
+  const allowedOrigins = configService
+    .get<string>(
+      'CORS_ORIGINS',
+      'http://localhost:5173,http://127.0.0.1:5173',
+    )
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: '*',
+    origin: allowedOrigins,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   });
+
+  app.useStaticAssets(
+    resolve(configService.get<string>('UPLOADS_DIR', 'uploads')),
+    { prefix: '/uploads/' },
+  );
 
   // Swagger API Documentation
   const config = new DocumentBuilder()
@@ -34,7 +50,6 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document);
 
-  const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT') || 3000;
 
   await app.listen(port);

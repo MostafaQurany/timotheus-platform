@@ -53,9 +53,19 @@ let AuthenticationController = class AuthenticationController {
         return this.authService.logout(userId, sessionId);
     }
     async me(req) {
+        const { id, fullName, email, role, status, emailVerifiedAt, createdAt, updatedAt, } = req.user;
         return {
             success: true,
-            data: req.user,
+            data: {
+                id,
+                fullName,
+                email,
+                role,
+                status,
+                emailVerifiedAt,
+                createdAt,
+                updatedAt,
+            },
         };
     }
 };

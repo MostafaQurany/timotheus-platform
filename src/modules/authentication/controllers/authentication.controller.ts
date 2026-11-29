@@ -88,9 +88,29 @@ export class AuthenticationController {
   @Get('me')
   @ApiOperation({ summary: 'Retrieve authenticated user profile' })
   async me(@Req() req: any) {
+    const {
+      id,
+      fullName,
+      email,
+      role,
+      status,
+      emailVerifiedAt,
+      createdAt,
+      updatedAt,
+    } = req.user;
+
     return {
       success: true,
-      data: req.user,
+      data: {
+        id,
+        fullName,
+        email,
+        role,
+        status,
+        emailVerifiedAt,
+        createdAt,
+        updatedAt,
+      },
     };
   }
 }

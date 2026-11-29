@@ -20,17 +20,22 @@ const config_1 = require("@nestjs/config");
 const typeorm_1 = require("@nestjs/typeorm");
 const typeorm_2 = require("typeorm");
 const user_entity_1 = require("../../users/entities/user.entity");
+const session_entity_1 = require("../../users/entities/session.entity");
 const roles_enum_1 = require("../../../common/enums/roles.enum");
 let JwtStrategy = class JwtStrategy extends (0, passport_1.PassportStrategy)(passport_jwt_1.Strategy, 'jwt') {
-    constructor(configService, userRepository) {
+    constructor(configService, userRepository, sessionRepository) {
         super({
             jwtFromRequest: passport_jwt_1.ExtractJwt.fromAuthHeaderAsBearerToken(),
             ignoreExpiration: false,
-            secretOrKey: configService.get('JWT_ACCESS_SECRET') || 'super_secret_jwt_access_key_timotheus',
+            secretOrKey: configService.getOrThrow('JWT_ACCESS_SECRET'),
         });
         this.userRepository = userRepository;
+        this.sessionRepository = sessionRepository;
     }
     async validate(payload) {
+        if (!payload.sid) {
+            throw new common_1.UnauthorizedException('Session is invalid or expired');
+        }
         const user = await this.userRepository.findOne({
             where: { id: payload.sub },
         });
@@ -40,14 +45,24 @@ let JwtStrategy = class JwtStrategy extends (0, passport_1.PassportStrategy)(pas
         if (user.status !== roles_enum_1.AccountStatus.ACTIVE) {
             throw new common_1.UnauthorizedException('Account is not active');
         }
-        return user;
+        const session = await this.sessionRepository.findOne({
+            where: { id: payload.sid, userId: user.id },
+        });
+        if (!session ||
+            session.revokedAt ||
+            session.expiresAt.getTime() <= Date.now()) {
+            throw new common_1.UnauthorizedException('Session is invalid or expired');
+        }
+        return Object.assign(user, { sid: payload.sid });
     }
 };
 exports.JwtStrategy = JwtStrategy;
 exports.JwtStrategy = JwtStrategy = __decorate([
     (0, common_1.Injectable)(),
     __param(1, (0, typeorm_1.InjectRepository)(user_entity_1.UserEntity)),
+    __param(2, (0, typeorm_1.InjectRepository)(session_entity_1.SessionEntity)),
     __metadata("design:paramtypes", [config_1.ConfigService,
+        typeorm_2.Repository,
         typeorm_2.Repository])
 ], JwtStrategy);
 //# sourceMappingURL=jwt.strategy.js.map

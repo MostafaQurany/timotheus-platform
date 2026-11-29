@@ -49,7 +49,16 @@ export declare class HomeController {
                 subtitle: string;
                 actionText: string;
                 imageUrl: string;
-                link: string;
+                links: {
+                    id: string;
+                    title: import("../../lighthouse/entities/lighthouse-link.entity").LighthouseLocalizedContent;
+                    description: import("../../lighthouse/entities/lighthouse-link.entity").LighthouseLocalizedContent;
+                    icon: string;
+                    imageUrl: string;
+                    destinationUrl: string;
+                    sortOrder: number;
+                    status: import("../../lighthouse/entities/lighthouse-link.entity").LighthouseLinkStatus;
+                }[];
             };
             aiAssistant: {
                 title: string;

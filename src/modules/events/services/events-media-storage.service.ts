@@ -1,0 +1,144 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { randomUUID } from 'node:crypto';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { extname, resolve } from 'node:path';
+import { EventCoverageMediaType } from '../entities/event-coverage-media.entity';
+
+export type UploadedEventFile = {
+  mimetype: string;
+  buffer: Buffer;
+};
+
+const IMAGE_TYPES: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+};
+
+const VIDEO_TYPES: Record<string, string> = {
+  'video/mp4': '.mp4',
+  'video/quicktime': '.mov',
+  'video/webm': '.webm',
+};
+
+const ALLOWED_EXTENSIONS = /\.(jpg|png|webp|mp4|mov|webm)$/i;
+
+@Injectable()
+export class EventsMediaStorageService {
+  constructor(private readonly configService: ConfigService) {}
+
+  static supportsCoverType(mimetype: string) {
+    return Object.prototype.hasOwnProperty.call(IMAGE_TYPES, mimetype);
+  }
+
+  static supportsCoverageType(mimetype: string) {
+    return (
+      Object.prototype.hasOwnProperty.call(IMAGE_TYPES, mimetype) ||
+      Object.prototype.hasOwnProperty.call(VIDEO_TYPES, mimetype)
+    );
+  }
+
+  async save(file: UploadedEventFile, mediaType: EventCoverageMediaType | 'cover') {
+    const extension =
+      mediaType === 'cover'
+        ? IMAGE_TYPES[file.mimetype]
+        : mediaType === EventCoverageMediaType.IMAGE
+          ? IMAGE_TYPES[file.mimetype]
+          : VIDEO_TYPES[file.mimetype];
+    if (!extension || !this.hasValidSignature(file)) {
+      throw new BadRequestException('The uploaded file content does not match an allowed media type');
+    }
+
+    const maxSize =
+      mediaType === 'cover'
+        ? 8 * 1024 * 1024
+        : mediaType === EventCoverageMediaType.IMAGE
+          ? 20 * 1024 * 1024
+          : 100 * 1024 * 1024;
+    if (file.buffer.length > maxSize) {
+      throw new BadRequestException(
+        `The uploaded file exceeds the ${Math.floor(maxSize / (1024 * 1024))} MB limit`,
+      );
+    }
+
+    const filename = `${randomUUID()}${extension}`;
+    const directory = this.getStorageDirectory();
+    await mkdir(directory, { recursive: true });
+    await writeFile(resolve(directory, filename), file.buffer, { flag: 'wx' });
+
+    const port = this.configService.get<number>('PORT', 3000);
+    const publicApiUrl = this.configService
+      .get<string>('PUBLIC_API_URL', `http://localhost:${port}`)
+      .replace(/\/+$/, '');
+    return {
+      filename,
+      mediaUrl: `${publicApiUrl}/api/v1/events-media/${filename}`,
+    };
+  }
+
+  getStoredFilePath(filename: string) {
+    if (!ALLOWED_EXTENSIONS.test(filename) || filename !== filename.split(/[\\/]/).pop()) {
+      throw new BadRequestException('Invalid event media filename');
+    }
+    return resolve(this.getStorageDirectory(), filename);
+  }
+
+  async removeByUrl(url: string | null | undefined) {
+    if (!url) {
+      return;
+    }
+    let filename: string;
+    try {
+      filename = new URL(url).pathname.split('/').pop() ?? '';
+    } catch {
+      return;
+    }
+    if (!/^[0-9a-f-]{36}\.(jpg|png|webp|mp4|mov|webm)$/i.test(filename)) {
+      return;
+    }
+    try {
+      await unlink(this.getStoredFilePath(filename));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error;
+      }
+    }
+  }
+
+  private getStorageDirectory() {
+    const uploadsDirectory = resolve(
+      this.configService.get<string>('UPLOADS_DIR', 'uploads'),
+    );
+    return resolve(
+      this.configService.get<string>(
+        'EVENTS_UPLOADS_DIR',
+        resolve(uploadsDirectory, '..', 'events-storage'),
+      ),
+    );
+  }
+
+  private hasValidSignature(file: UploadedEventFile) {
+    const { buffer, mimetype } = file;
+    if (mimetype === 'image/jpeg') {
+      return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    }
+    if (mimetype === 'image/png') {
+      return buffer.length >= 8 && buffer.subarray(0, 8).equals(
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      );
+    }
+    if (mimetype === 'image/webp') {
+      return buffer.length >= 12 &&
+        buffer.toString('ascii', 0, 4) === 'RIFF' &&
+        buffer.toString('ascii', 8, 12) === 'WEBP';
+    }
+    if (mimetype === 'video/mp4' || mimetype === 'video/quicktime') {
+      return buffer.length >= 12 && buffer.toString('ascii', 4, 8) === 'ftyp';
+    }
+    if (mimetype === 'video/webm') {
+      return buffer.length >= 4 && buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+    }
+    return false;
+  }
+}

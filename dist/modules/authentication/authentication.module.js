@@ -34,12 +34,18 @@ exports.AuthenticationModule = AuthenticationModule = __decorate([
             jwt_1.JwtModule.registerAsync({
                 imports: [config_1.ConfigModule],
                 inject: [config_1.ConfigService],
-                useFactory: (config) => ({
-                    secret: config.get('JWT_ACCESS_SECRET') || 'super_secret_jwt_access_key_timotheus',
-                    signOptions: {
-                        expiresIn: config.get('JWT_ACCESS_EXPIRES_IN') || '15m',
-                    },
-                }),
+                useFactory: (config) => {
+                    const secret = config.get('JWT_ACCESS_SECRET');
+                    if (!secret || secret.length < 32) {
+                        throw new Error('JWT_ACCESS_SECRET must be configured with at least 32 characters');
+                    }
+                    return {
+                        secret,
+                        signOptions: {
+                            expiresIn: config.get('JWT_ACCESS_EXPIRES_IN') || '15m',
+                        },
+                    };
+                },
             }),
         ],
         controllers: [authentication_controller_1.AuthenticationController],

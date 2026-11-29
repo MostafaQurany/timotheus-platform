@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UserEntity } from '../../users/entities/user.entity';
+import { SessionEntity } from '../../users/entities/session.entity';
 import { AccountStatus } from '../../../common/enums/roles.enum';
 
 export interface JwtPayload {
@@ -20,15 +21,21 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     configService: ConfigService,
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
+    @InjectRepository(SessionEntity)
+    private readonly sessionRepository: Repository<SessionEntity>,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('JWT_ACCESS_SECRET') || 'super_secret_jwt_access_key_timotheus',
+      secretOrKey: configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
     });
   }
 
-  async validate(payload: JwtPayload): Promise<UserEntity> {
+  async validate(payload: JwtPayload): Promise<UserEntity & { sid: string }> {
+    if (!payload.sid) {
+      throw new UnauthorizedException('Session is invalid or expired');
+    }
+
     const user = await this.userRepository.findOne({
       where: { id: payload.sub },
     });
@@ -41,6 +48,18 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       throw new UnauthorizedException('Account is not active');
     }
 
-    return user;
+    const session = await this.sessionRepository.findOne({
+      where: { id: payload.sid, userId: user.id },
+    });
+
+    if (
+      !session ||
+      session.revokedAt ||
+      session.expiresAt.getTime() <= Date.now()
+    ) {
+      throw new UnauthorizedException('Session is invalid or expired');
+    }
+
+    return Object.assign(user, { sid: payload.sid });
   }
 }
