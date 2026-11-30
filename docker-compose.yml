@@ -33,10 +33,12 @@ services:
       DB_HOST: db
       DB_PORT: 5432
       EVENTS_UPLOADS_DIR: /app/events-storage
+      AI_KNOWLEDGE_UPLOADS_DIR: /app/ai-knowledge-storage
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
       - events_media_data:/app/events-storage
+      - ai_knowledge_data:/app/ai-knowledge-storage
     depends_on:
       db:
         condition: service_healthy
@@ -44,3 +46,4 @@ services:
 volumes:
   timotheus_postgres_data:
   events_media_data:
+  ai_knowledge_data:

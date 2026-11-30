@@ -15,6 +15,16 @@ import { EventsModule } from './modules/events/events.module';
 import { EventEntity } from './modules/events/entities/event.entity';
 import { EventCoverageEntity } from './modules/events/entities/event-coverage.entity';
 import { EventCoverageMediaEntity } from './modules/events/entities/event-coverage-media.entity';
+import { AiAssistantModule } from './modules/ai-assistant/ai-assistant.module';
+import { AiConfigurationEntity } from './modules/ai-assistant/entities/ai-configuration.entity';
+import { AiConversationEntity } from './modules/ai-assistant/entities/ai-conversation.entity';
+import { AiMessageEntity } from './modules/ai-assistant/entities/ai-message.entity';
+import { AiUsageLogEntity } from './modules/ai-assistant/entities/ai-usage-log.entity';
+import { AiKnowledgeDocumentEntity } from './modules/ai-assistant/entities/ai-knowledge-document.entity';
+import { AiKnowledgeChunkEntity } from './modules/ai-assistant/entities/ai-knowledge-chunk.entity';
+import { AiPromptVersionEntity } from './modules/ai-assistant/entities/ai-prompt-version.entity';
+import { AiWhatsappContactEntity } from './modules/ai-assistant/entities/ai-whatsapp-contact.entity';
+import { AiWebhookEventEntity } from './modules/ai-assistant/entities/ai-webhook-event.entity';
 
 @Module({
   imports: [
@@ -41,6 +51,15 @@ import { EventCoverageMediaEntity } from './modules/events/entities/event-covera
           EventEntity,
           EventCoverageEntity,
           EventCoverageMediaEntity,
+          AiConfigurationEntity,
+          AiConversationEntity,
+          AiMessageEntity,
+          AiUsageLogEntity,
+          AiKnowledgeDocumentEntity,
+          AiKnowledgeChunkEntity,
+          AiPromptVersionEntity,
+          AiWhatsappContactEntity,
+          AiWebhookEventEntity,
         ],
         synchronize: config.get<string>('NODE_ENV') === 'development',
         ssl: config.get<string>('DB_SSL') === 'true' ? { rejectUnauthorized: false } : false,
@@ -52,6 +71,7 @@ import { EventCoverageMediaEntity } from './modules/events/entities/event-covera
     HomeModule,
     LighthouseModule,
     EventsModule,
+    AiAssistantModule,
   ],
 })
 export class AppModule {}
