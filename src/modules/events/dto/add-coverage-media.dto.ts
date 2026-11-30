@@ -1,7 +1,16 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsUrl, Max, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsUrl, Max, Min } from 'class-validator';
+import { EventCoverageMediaType } from '../entities/event-coverage-media.entity';
 
 export class AddCoverageMediaDto {
+  @IsOptional()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  mediaUrl?: string;
+
+  @IsOptional()
+  @IsEnum(EventCoverageMediaType)
+  mediaType?: EventCoverageMediaType;
+
   @IsOptional()
   @Type(() => Number)
   @IsInt()

@@ -35,7 +35,7 @@ export class EventMediaController {
     const { path } = await this.eventsService.findPublishedMedia(filename);
     response.setHeader('Content-Type', type);
     response.setHeader('X-Content-Type-Options', 'nosniff');
-    response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    response.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
     response.sendFile(path, (error) => {
       if (error && !response.headersSent) response.status(404).end();
     });

@@ -47,7 +47,7 @@ export class EventsService {
       status: EventStatus.PUBLISHED,
     };
     if (query.category) where.category = query.category;
-    if (query.type === 'upcoming') where.startAt = MoreThanOrEqual(now);
+    if (query.type === 'upcoming') where.endAt = MoreThanOrEqual(now);
     if (query.type === 'past') where.endAt = LessThan(now);
     const [items, total] = await this.eventRepository.findAndCount({
       where,
@@ -92,11 +92,11 @@ export class EventsService {
     const where: FindOptionsWhere<EventEntity> = {};
     if (query.status) where.status = query.status as EventStatus;
     if (query.category) where.category = query.category;
-    if (query.type === 'upcoming') where.startAt = MoreThanOrEqual(new Date());
+    if (query.type === 'upcoming') where.endAt = MoreThanOrEqual(new Date());
     if (query.type === 'past') where.endAt = LessThan(new Date());
     const [items, total] = await this.eventRepository.findAndCount({
       where,
-      order: { startAt: 'ASC', id: 'ASC' },
+      order: { startAt: query.type === 'past' ? 'DESC' : 'ASC', id: 'ASC' },
       skip: (query.page - 1) * query.limit,
       take: query.limit,
     });
@@ -190,7 +190,12 @@ export class EventsService {
       skip: (query.page - 1) * query.limit,
       take: query.limit,
     });
-    return this.coverageListResponse('Event coverages retrieved successfully', items, query, total);
+    return this.coverageListResponse(
+      'Event coverages retrieved successfully',
+      items,
+      query,
+      total,
+    );
   }
 
   async findPublicCoverage(id: string) {
@@ -220,7 +225,13 @@ export class EventsService {
       skip: (query.page - 1) * query.limit,
       take: query.limit,
     });
-    return this.coverageListResponse('Event coverages retrieved successfully', items, query, total);
+    return this.coverageListResponse(
+      'Event coverages retrieved successfully',
+      items,
+      query,
+      total,
+      true,
+    );
   }
 
   async findAdminCoverage(id: string) {
@@ -228,7 +239,7 @@ export class EventsService {
     return {
       success: true,
       message: 'Event coverage retrieved successfully',
-      data: this.toCoverageResponse(coverage, true),
+      data: this.toCoverageResponse(coverage, true, true),
     };
   }
 
@@ -297,28 +308,43 @@ export class EventsService {
 
   async addCoverageMedia(
     id: string,
-    file: UploadedEventFile,
+    file: UploadedEventFile | undefined,
     dto: AddCoverageMediaDto,
   ) {
     const coverage = await this.findCoverage(id);
     if (coverage.status === EventStatus.ARCHIVED) {
       throw new BadRequestException('Archived event coverages cannot be edited');
     }
-    const mediaType = EventsMediaType.fromMimeType(file.mimetype);
-    const stored = await this.mediaStorage.save(file, mediaType);
+    let mediaType: EventCoverageMediaType;
+    let mediaUrl: string;
+    if (file) {
+      mediaType = EventsMediaStorageService.coverageTypeForMime(file.mimetype);
+      const stored = await this.mediaStorage.save(file, mediaType);
+      mediaUrl = stored.mediaUrl;
+    } else {
+      if (!dto.mediaUrl) {
+        throw new BadRequestException('A media file or uploaded mediaUrl is required');
+      }
+      const stored = await this.mediaStorage.validateUploadedMediaUrl(dto.mediaUrl);
+      if (dto.mediaType && dto.mediaType !== stored.mediaType) {
+        throw new BadRequestException('The declared media type does not match the uploaded file');
+      }
+      mediaType = stored.mediaType;
+      mediaUrl = stored.mediaUrl;
+    }
     try {
       const currentCount = await this.mediaRepository.count({ where: { coverageId: id } });
       const media = this.mediaRepository.create({
         coverageId: id,
         mediaType,
-        mediaUrl: stored.mediaUrl,
+        mediaUrl,
         thumbnailUrl: dto.thumbnailUrl ?? null,
         sortOrder: dto.sortOrder ?? currentCount,
       });
       const saved = await this.mediaRepository.save(media);
       return { success: true, message: 'Coverage media uploaded successfully', data: saved };
     } catch (error) {
-      await this.mediaStorage.removeByUrl(stored.mediaUrl);
+      if (file) await this.mediaStorage.removeByUrl(mediaUrl);
       throw error;
     }
   }
@@ -409,7 +435,17 @@ export class EventsService {
     this.requireLocalized(event.shortDescription, 'Event short description');
     this.requireLocalized(event.description, 'Event description');
     if (!event.coverImage) throw new BadRequestException('A cover image is required before publishing');
-    if (!event.category?.trim()) throw new BadRequestException('An event category is required before publishing');
+    try {
+      const coverUrl = new URL(event.coverImage);
+      if (
+        coverUrl.pathname.startsWith('/api/v1/events-media/') &&
+        !/\.(jpg|png|webp)$/i.test(coverUrl.pathname)
+      ) {
+        throw new BadRequestException('An uploaded event cover must be an image');
+      }
+    } catch (error) {
+      if (error instanceof BadRequestException) throw error;
+    }
     if (!event.startAt || !event.endAt) {
       throw new BadRequestException('Event start and end dates are required before publishing');
     }
@@ -453,12 +489,15 @@ export class EventsService {
     items: EventCoverageEntity[],
     query: CoverageQueryDto,
     total: number,
+    includeUnpublishedEvent = false,
   ) {
     return {
       success: true,
       message,
       data: {
-        items: items.map((item) => this.toCoverageResponse(item, true)),
+        items: items.map((item) =>
+          this.toCoverageResponse(item, true, includeUnpublishedEvent),
+        ),
         pagination: this.pagination(query, total),
       },
     };
@@ -478,11 +517,16 @@ export class EventsService {
     return fields;
   }
 
-  private toCoverageResponse(coverage: EventCoverageEntity, includeMedia = false) {
+  private toCoverageResponse(
+    coverage: EventCoverageEntity,
+    includeMedia = false,
+    includeUnpublishedEvent = false,
+  ) {
     const { event, media, ...fields } = coverage;
     return {
       ...fields,
-      event: event && event.status === EventStatus.PUBLISHED
+      event: event &&
+        (includeUnpublishedEvent || event.status === EventStatus.PUBLISHED)
         ? { id: event.id, title: event.title, startAt: event.startAt, endAt: event.endAt }
         : null,
       ...(includeMedia
@@ -491,16 +535,4 @@ export class EventsService {
     };
   }
 
-}
-
-class EventsMediaType {
-  static fromMimeType(mimetype: string): EventCoverageMediaType {
-    if (['image/jpeg', 'image/png', 'image/webp'].includes(mimetype)) {
-      return EventCoverageMediaType.IMAGE;
-    }
-    if (['video/mp4', 'video/quicktime', 'video/webm'].includes(mimetype)) {
-      return EventCoverageMediaType.VIDEO;
-    }
-    throw new BadRequestException('Only JPEG, PNG, WebP, MP4, MOV, and WebM files are allowed');
-  }
 }

@@ -26,6 +26,7 @@ describe('EventsService', () => {
     };
     media = {
       find: jest.fn(async () => []),
+      findOne: jest.fn(async () => null),
       count: jest.fn(async () => 0),
       create: jest.fn((value) => value),
       save: jest.fn(async (value) => value),
@@ -33,6 +34,10 @@ describe('EventsService', () => {
     storage = {
       save: jest.fn(),
       removeByUrl: jest.fn(),
+      validateUploadedMediaUrl: jest.fn(async () => ({
+        mediaType: EventCoverageMediaType.IMAGE,
+        mediaUrl: 'https://api.example.test/api/v1/events-media/00000000-0000-0000-0000-000000000000.jpg',
+      })),
       getStoredFilePath: jest.fn(() => 'E:\\events-storage\\media.jpg'),
     };
     service = new EventsService(events, coverages, media, storage);
@@ -60,7 +65,6 @@ describe('EventsService', () => {
       description: { en: 'Description', ar: 'الوصف', de: 'Beschreibung' },
       shortDescription: { en: 'Short', ar: 'قصير', de: 'Kurz' },
       coverImage: 'https://api.example.test/api/v1/events-media/id.jpg',
-      category: 'conference',
       startAt: new Date('2026-10-10T12:00:00Z'),
       endAt: new Date('2026-10-10T14:00:00Z'),
     });
@@ -93,6 +97,62 @@ describe('EventsService', () => {
     ]);
     const result = await service.publishCoverage('coverage-id');
     expect(result.data.status).toBe(EventStatus.PUBLISHED);
+  });
+
+  it('sorts past events newest-first and filters them by end date', async () => {
+    events.findAndCount.mockResolvedValue([[], 0]);
+
+    await service.findAdminEvents({ page: 1, limit: 10, type: 'past', lang: 'en' });
+
+    const [options] = events.findAndCount.mock.calls[0];
+    expect(options.where.endAt).toBeDefined();
+    expect(options.order.startAt).toBe('DESC');
+  });
+
+  it('shows draft event relationships only in admin coverage responses', async () => {
+    const coverage = {
+      id: 'coverage-id',
+      status: EventStatus.PUBLISHED,
+      eventId: 'draft-event',
+      event: {
+        id: 'draft-event',
+        status: EventStatus.DRAFT,
+        title: { en: 'Draft event', ar: 'فعالية مسودة', de: 'Entwurf' },
+        startAt: new Date('2026-10-10T12:00:00Z'),
+        endAt: new Date('2026-10-10T14:00:00Z'),
+      },
+      media: [],
+    };
+    coverages.findAndCount.mockResolvedValue([[coverage], 1]);
+    const query = { page: 1, limit: 10 };
+
+    const adminResponse = await service.findAdminCoverages(query);
+    const publicResponse = await service.findPublicCoverages(query);
+
+    expect(adminResponse.data.items[0].event).toEqual({
+      id: 'draft-event',
+      title: coverage.event.title,
+      startAt: coverage.event.startAt,
+      endAt: coverage.event.endAt,
+    });
+    expect(publicResponse.data.items[0].event).toBeNull();
+  });
+
+  it('attaches only media previously uploaded into the private events store', async () => {
+    coverages.findOne.mockResolvedValue({
+      id: 'coverage-id',
+      status: EventStatus.DRAFT,
+    });
+
+    const result = await service.addCoverageMedia('coverage-id', undefined, {
+      mediaUrl: 'https://api.example.test/api/v1/events-media/00000000-0000-0000-0000-000000000000.jpg',
+      sortOrder: 3,
+    });
+
+    expect(storage.validateUploadedMediaUrl).toHaveBeenCalled();
+    expect(result.data.mediaType).toBe(EventCoverageMediaType.IMAGE);
+    expect(result.data.sortOrder).toBe(3);
+    expect(storage.save).not.toHaveBeenCalled();
   });
 
   it('returns only published media and rejects private media URLs', async () => {

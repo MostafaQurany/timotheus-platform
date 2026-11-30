@@ -75,8 +75,8 @@ export class AdminEventCoveragesController {
   }
 
   @Post(':id/media')
-  @ApiOperation({ summary: 'Upload an event coverage image or video' })
-  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Add an uploaded event coverage image or video' })
+  @ApiConsumes('multipart/form-data', 'application/json')
   @UseInterceptors(
     FileInterceptor('file', {
       limits: { fileSize: 100 * 1024 * 1024 },
@@ -95,9 +95,8 @@ export class AdminEventCoveragesController {
   addMedia(
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() file: { mimetype: string; buffer: Buffer } | undefined,
-    @Body() dto: AddCoverageMediaDto,
+    @Body() dto: AddCoverageMediaDto = {},
   ) {
-    if (!file) throw new BadRequestException('A media file is required');
     return this.eventsService.addCoverageMedia(id, file, dto);
   }
 

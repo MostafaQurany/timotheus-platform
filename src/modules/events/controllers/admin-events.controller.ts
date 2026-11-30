@@ -62,6 +62,33 @@ export class AdminEventsController {
     return this.eventsService.createEvent(dto, request.user.id);
   }
 
+  @Post('media/upload')
+  @ApiOperation({ summary: 'Upload an event cover or coverage media file' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 100 * 1024 * 1024 },
+      fileFilter: (_request, file, callback) => {
+        if (!EventsMediaStorageService.supportsCoverageType(file.mimetype)) {
+          callback(
+            new BadRequestException('Only JPEG, PNG, WebP, MP4, MOV, and WebM files are allowed'),
+            false,
+          );
+          return;
+        }
+        callback(null, true);
+      },
+    }),
+  )
+  async uploadMedia(
+    @UploadedFile() file: { mimetype: string; buffer: Buffer } | undefined,
+  ) {
+    if (!file) throw new BadRequestException('A media file is required');
+    const mediaType = EventsMediaStorageService.coverageTypeForMime(file.mimetype);
+    const saved = await this.mediaStorage.save(file, mediaType);
+    return { mediaUrl: saved.mediaUrl, thumbnailUrl: null };
+  }
+
   @Post('cover')
   @ApiOperation({ summary: 'Upload an event cover image' })
   @ApiConsumes('multipart/form-data')

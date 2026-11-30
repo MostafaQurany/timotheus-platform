@@ -1,8 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
-import { extname, resolve } from 'node:path';
+import { mkdir, stat, unlink, writeFile } from 'node:fs/promises';
+import { isAbsolute, relative, resolve } from 'node:path';
 import { EventCoverageMediaType } from '../entities/event-coverage-media.entity';
 
 export type UploadedEventFile = {
@@ -39,6 +39,16 @@ export class EventsMediaStorageService {
     );
   }
 
+  static coverageTypeForMime(mimetype: string) {
+    if (Object.prototype.hasOwnProperty.call(IMAGE_TYPES, mimetype)) {
+      return EventCoverageMediaType.IMAGE;
+    }
+    if (Object.prototype.hasOwnProperty.call(VIDEO_TYPES, mimetype)) {
+      return EventCoverageMediaType.VIDEO;
+    }
+    throw new BadRequestException('Only JPEG, PNG, WebP, MP4, MOV, and WebM files are allowed');
+  }
+
   async save(file: UploadedEventFile, mediaType: EventCoverageMediaType | 'cover') {
     const extension =
       mediaType === 'cover'
@@ -67,13 +77,45 @@ export class EventsMediaStorageService {
     await mkdir(directory, { recursive: true });
     await writeFile(resolve(directory, filename), file.buffer, { flag: 'wx' });
 
-    const port = this.configService.get<number>('PORT', 3000);
-    const publicApiUrl = this.configService
-      .get<string>('PUBLIC_API_URL', `http://localhost:${port}`)
-      .replace(/\/+$/, '');
     return {
       filename,
-      mediaUrl: `${publicApiUrl}/api/v1/events-media/${filename}`,
+      mediaUrl: this.urlForFilename(filename),
+    };
+  }
+
+  async validateUploadedMediaUrl(url: string) {
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      throw new BadRequestException('Media URL must be an absolute URL returned by the event media upload');
+    }
+    const match = parsedUrl.pathname.match(
+      /^\/api\/v1\/events-media\/([0-9a-f-]{36}\.(jpg|png|webp|mp4|mov|webm))$/i,
+    );
+    if (
+      !match ||
+      parsedUrl.search ||
+      parsedUrl.hash ||
+      !['http:', 'https:'].includes(parsedUrl.protocol)
+    ) {
+      throw new BadRequestException('Media URL must reference an uploaded event media file');
+    }
+    const filename = match[1];
+    const extension = match[2].toLowerCase();
+    const mediaType =
+      ['jpg', 'png', 'webp'].includes(extension)
+        ? EventCoverageMediaType.IMAGE
+        : EventCoverageMediaType.VIDEO;
+    try {
+      await stat(this.getStoredFilePath(filename));
+    } catch {
+      throw new BadRequestException('The uploaded event media file is no longer available');
+    }
+    return {
+      filename,
+      mediaType,
+      mediaUrl: this.urlForFilename(filename),
     };
   }
 
@@ -110,12 +152,28 @@ export class EventsMediaStorageService {
     const uploadsDirectory = resolve(
       this.configService.get<string>('UPLOADS_DIR', 'uploads'),
     );
-    return resolve(
+    const storageDirectory = resolve(
       this.configService.get<string>(
         'EVENTS_UPLOADS_DIR',
         resolve(uploadsDirectory, '..', 'events-storage'),
       ),
     );
+    const relativePath = relative(uploadsDirectory, storageDirectory);
+    if (
+      relativePath === '' ||
+      (!relativePath.startsWith('..') && !isAbsolute(relativePath))
+    ) {
+      throw new Error('EVENTS_UPLOADS_DIR must be outside the publicly served UPLOADS_DIR');
+    }
+    return storageDirectory;
+  }
+
+  private urlForFilename(filename: string) {
+    const port = this.configService.get<number>('PORT', 3000);
+    const publicApiUrl = this.configService
+      .get<string>('PUBLIC_API_URL', `http://localhost:${port}`)
+      .replace(/\/+$/, '');
+    return `${publicApiUrl}/api/v1/events-media/${filename}`;
   }
 
   private hasValidSignature(file: UploadedEventFile) {
