@@ -12,6 +12,7 @@ import { ConfigService } from '@nestjs/config';
 import { UserEntity } from '../../users/entities/user.entity';
 import { SessionEntity } from '../../users/entities/session.entity';
 import { PasswordResetTokenEntity } from '../../users/entities/password-reset-token.entity';
+import { UserPreferencesEntity } from '../../users/entities/user-preferences.entity';
 import { PasswordService } from './password.service';
 import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
@@ -19,6 +20,7 @@ import { RefreshTokenDto } from '../dto/refresh-token.dto';
 import { ForgotPasswordDto } from '../dto/forgot-password.dto';
 import { ResetPasswordDto } from '../dto/reset-password.dto';
 import { AccountStatus, UserRole } from '../../../common/enums/roles.enum';
+import { UserLanguage } from '../../../common/enums/user-language.enum';
 
 @Injectable()
 export class AuthenticationService {
@@ -58,7 +60,16 @@ export class AuthenticationService {
       status: AccountStatus.ACTIVE,
     });
 
-    const savedUser = await this.userRepository.save(user);
+    const savedUser = await this.userRepository.manager.transaction(
+      async (manager) => {
+        const createdUser = await manager.save(UserEntity, user);
+        await manager.save(UserPreferencesEntity, {
+          userId: createdUser.id,
+          language: dto.preferredLanguage ?? UserLanguage.ENGLISH,
+        });
+        return createdUser;
+      },
+    );
 
     // Issue initial authenticated session
     return this.createSession(savedUser, ipAddress, userAgent);

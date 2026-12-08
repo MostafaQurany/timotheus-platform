@@ -42,6 +42,9 @@ export class UserEntity {
   @Column({ name: 'email_verified_at', type: 'timestamp with time zone', nullable: true })
   emailVerifiedAt: Date | null;
 
+  @Column({ name: 'avatar_url', type: 'text', nullable: true })
+  avatarUrl: string | null;
+
   @OneToMany(() => SessionEntity, (session) => session.user)
   sessions: SessionEntity[];
 

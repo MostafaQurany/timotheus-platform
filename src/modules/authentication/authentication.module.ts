@@ -6,6 +6,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UserEntity } from '../users/entities/user.entity';
 import { SessionEntity } from '../users/entities/session.entity';
 import { PasswordResetTokenEntity } from '../users/entities/password-reset-token.entity';
+import { UserPreferencesEntity } from '../users/entities/user-preferences.entity';
 import { AuthenticationService } from './services/authentication.service';
 import { PasswordService } from './services/password.service';
 import { AuthenticationController } from './controllers/authentication.controller';
@@ -17,6 +18,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       UserEntity,
       SessionEntity,
       PasswordResetTokenEntity,
+      UserPreferencesEntity,
     ]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({

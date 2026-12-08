@@ -8,12 +8,8 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { EventCoverageEntity } from './event-coverage.entity';
-
-export enum EventStatus {
-  DRAFT = 'draft',
-  PUBLISHED = 'published',
-  ARCHIVED = 'archived',
-}
+import { EventStatus } from './event-status.enum';
+export { EventStatus } from './event-status.enum';
 
 export type EventLocalizedContent = {
   en?: string;

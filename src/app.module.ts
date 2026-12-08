@@ -6,6 +6,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { ProgramsModule } from './modules/programs/programs.module';
 import { HomeModule } from './modules/home/home.module';
 import { UserEntity } from './modules/users/entities/user.entity';
+import { UserPreferencesEntity } from './modules/users/entities/user-preferences.entity';
 import { SessionEntity } from './modules/users/entities/session.entity';
 import { PasswordResetTokenEntity } from './modules/users/entities/password-reset-token.entity';
 import { ProgramEntity } from './modules/programs/entities/program.entity';
@@ -25,6 +26,13 @@ import { AiKnowledgeChunkEntity } from './modules/ai-assistant/entities/ai-knowl
 import { AiPromptVersionEntity } from './modules/ai-assistant/entities/ai-prompt-version.entity';
 import { AiWhatsappContactEntity } from './modules/ai-assistant/entities/ai-whatsapp-contact.entity';
 import { AiWebhookEventEntity } from './modules/ai-assistant/entities/ai-webhook-event.entity';
+import { OpenHeavensModule } from './modules/open-heavens/open-heavens.module';
+import { UsersModule } from './modules/users/users.module';
+import {
+  PrayerGroupEntity,
+  PrayerMeetingEntity,
+  PrayerScheduleEntity,
+} from './modules/open-heavens/entities/open-heavens.entity';
 
 @Module({
   imports: [
@@ -44,6 +52,7 @@ import { AiWebhookEventEntity } from './modules/ai-assistant/entities/ai-webhook
         database: config.get<string>('DB_NAME', 'timotheus_db'),
         entities: [
           UserEntity,
+          UserPreferencesEntity,
           SessionEntity,
           PasswordResetTokenEntity,
           ProgramEntity,
@@ -60,8 +69,11 @@ import { AiWebhookEventEntity } from './modules/ai-assistant/entities/ai-webhook
           AiPromptVersionEntity,
           AiWhatsappContactEntity,
           AiWebhookEventEntity,
+          PrayerScheduleEntity,
+          PrayerGroupEntity,
+          PrayerMeetingEntity,
         ],
-        synchronize: config.get<string>('NODE_ENV') === 'development',
+        synchronize: false,
         ssl: config.get<string>('DB_SSL') === 'true' ? { rejectUnauthorized: false } : false,
       }),
     }),
@@ -72,6 +84,8 @@ import { AiWebhookEventEntity } from './modules/ai-assistant/entities/ai-webhook
     LighthouseModule,
     EventsModule,
     AiAssistantModule,
+    OpenHeavensModule,
+    UsersModule,
   ],
 })
 export class AppModule {}

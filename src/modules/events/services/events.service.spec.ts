@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { EventsService } from './events.service';
-import { EventStatus } from '../entities/event.entity';
+import { EventStatus } from '../entities/event-status.enum';
 import { EventCoverageMediaType } from '../entities/event-coverage-media.entity';
 
 describe('EventsService', () => {

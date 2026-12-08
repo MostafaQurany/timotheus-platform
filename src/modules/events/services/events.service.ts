@@ -24,7 +24,8 @@ import {
   EventCoverageMediaEntity,
   EventCoverageMediaType,
 } from '../entities/event-coverage-media.entity';
-import { EventEntity, EventStatus } from '../entities/event.entity';
+import { EventEntity } from '../entities/event.entity';
+import { EventStatus } from '../entities/event-status.enum';
 import { EventsMediaStorageService, UploadedEventFile } from './events-media-storage.service';
 
 const LANGUAGES = ['en', 'ar', 'de'] as const;

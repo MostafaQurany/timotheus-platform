@@ -9,7 +9,8 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { EventEntity, EventLocalizedContent, EventStatus } from './event.entity';
+import { EventEntity, EventLocalizedContent } from './event.entity';
+import { EventStatus } from './event-status.enum';
 import { EventCoverageMediaEntity } from './event-coverage-media.entity';
 
 @Entity('event_coverages')
