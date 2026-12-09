@@ -28,6 +28,9 @@ import { AiWhatsappContactEntity } from './modules/ai-assistant/entities/ai-what
 import { AiWebhookEventEntity } from './modules/ai-assistant/entities/ai-webhook-event.entity';
 import { OpenHeavensModule } from './modules/open-heavens/open-heavens.module';
 import { UsersModule } from './modules/users/users.module';
+import { BibleModule } from './modules/bible/bible.module';
+import { BibleTranslationEntity } from './modules/bible/entities/bible-translation.entity';
+import { BibleSyncLogEntity } from './modules/bible/entities/bible-sync-log.entity';
 import {
   PrayerGroupEntity,
   PrayerMeetingEntity,
@@ -72,6 +75,8 @@ import {
           PrayerScheduleEntity,
           PrayerGroupEntity,
           PrayerMeetingEntity,
+          BibleTranslationEntity,
+          BibleSyncLogEntity,
         ],
         synchronize: false,
         ssl: config.get<string>('DB_SSL') === 'true' ? { rejectUnauthorized: false } : false,
@@ -86,6 +91,7 @@ import {
     AiAssistantModule,
     OpenHeavensModule,
     UsersModule,
+    BibleModule,
   ],
 })
 export class AppModule {}
