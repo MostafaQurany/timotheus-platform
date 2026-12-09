@@ -57,6 +57,13 @@ export class BibleService {
     return translation;
   }
 
+  private async ensureEnabled(id: string) {
+    const approved = this.getApproved(id);
+    const saved = await this.translationsRepo.findOneBy({ provider: 'FREE_USE_BIBLE_API', externalId: id });
+    if (saved && !saved.isEnabled) throw new NotFoundException('This Bible translation is currently unavailable.');
+    return approved;
+  }
+
   async getTranslations() {
     const { translations } = await this.provider.getAvailableTranslations();
     const stored = await this.translationsRepo.find();
@@ -66,6 +73,7 @@ export class BibleService {
       const source = translations.find((item) => item.id === approved.id);
       if (!source) return [];
       const saved = storedById.get(approved.id);
+      if (saved?.isEnabled === false) return [];
       return [{
         id: approved.id,
         name: approved.name,
@@ -87,12 +95,12 @@ export class BibleService {
   }
 
   async getBooks(translationId: string) {
-    this.getApproved(translationId);
+    await this.ensureEnabled(translationId);
     return this.provider.getBooks(translationId);
   }
 
   async getChapter(translationId: string, bookId: string, chapterNumber: number) {
-    this.getApproved(translationId);
+    await this.ensureEnabled(translationId);
     if (!/^[A-Z0-9]{3}$/.test(bookId)) {
       throw new NotFoundException('Invalid Bible book identifier.');
     }
@@ -103,14 +111,15 @@ export class BibleService {
   }
 
   async getDownloadUrl(translationId: string): Promise<string> {
-    this.getApproved(translationId);
+    await this.ensureEnabled(translationId);
     const { translations } = await this.provider.getAvailableTranslations();
     const source = translations.find((item) => item.id === translationId);
     if (!source) throw new NotFoundException('The selected translation is not currently available.');
-    if (!source.completeTranslationApiLink && !source.simpleCompleteTranslationApiLink) {
+    const downloadPath = source?.simpleCompleteTranslationApiLink;
+    if (!downloadPath) {
       throw new ServiceUnavailableException('A complete offline package is not available for this translation.');
     }
-    return new URL(source.simpleCompleteTranslationApiLink, 'https://bible.helloao.org').toString();
+    return new URL(downloadPath, 'https://bible.helloao.org').toString();
   }
 
   async syncTranslations() {
