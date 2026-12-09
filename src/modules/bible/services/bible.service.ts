@@ -104,7 +104,7 @@ export class BibleService {
     if (!source.completeTranslationApiLink && !source.simpleCompleteTranslationApiLink) {
       throw new ServiceUnavailableException('A complete offline package is not available for this translation.');
     }
-    return `https://bible.helloao.org/api/${encodeURIComponent(translationId)}/complete.simple.json`;
+    return new URL(source.simpleCompleteTranslationApiLink, 'https://bible.helloao.org').toString();
   }
 
   async syncTranslations() {
