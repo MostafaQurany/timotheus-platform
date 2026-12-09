@@ -30,16 +30,40 @@ export class BibleTranslationEntity {
   @Column({ name: 'copyright_url', type: 'text' })
   copyrightUrl: string;
 
-  @Column({ name: 'license_type', type: 'varchar', length: 40, default: 'PUBLIC_DOMAIN' })
+  @Column({ name: 'application_key', type: 'varchar', length: 40, default: '' })
+  applicationKey: string;
+
+  @Column({ name: 'copyright_holder', type: 'text', default: '' })
+  copyrightHolder: string;
+
+  @Column({ name: 'license_name', type: 'varchar', length: 80, default: 'Unverified' })
+  licenseName: string;
+
+  @Column({ name: 'license_url', type: 'text', default: '' })
+  licenseUrl: string;
+
+  @Column({ name: 'license_status', type: 'varchar', length: 20, default: 'unverified' })
+  licenseStatus: string;
+
+  @Column({ name: 'attribution_requirements', type: 'text', default: '' })
+  attributionRequirements: string;
+
+  @Column({ name: 'license_verified', type: 'boolean', default: false })
+  licenseVerified: boolean;
+
+  @Column({ name: 'local_storage_allowed', type: 'boolean', default: false })
+  localStorageAllowed: boolean;
+
+  @Column({ name: 'license_type', type: 'varchar', length: 40, default: 'UNVERIFIED' })
   licenseType: string;
 
-  @Column({ name: 'offline_allowed', type: 'boolean', default: true })
+  @Column({ name: 'offline_allowed', type: 'boolean', default: false })
   offlineAllowed: boolean;
 
-  @Column({ name: 'distribution_allowed', type: 'boolean', default: true })
+  @Column({ name: 'distribution_allowed', type: 'boolean', default: false })
   distributionAllowed: boolean;
 
-  @Column({ name: 'commercial_usage_allowed', type: 'boolean', default: true })
+  @Column({ name: 'commercial_usage_allowed', type: 'boolean', default: false })
   commercialUsageAllowed: boolean;
 
   @Column({ name: 'is_enabled', type: 'boolean', default: true })
