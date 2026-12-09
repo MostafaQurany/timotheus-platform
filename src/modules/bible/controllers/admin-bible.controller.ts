@@ -19,8 +19,8 @@ export class AdminBibleController {
 
   @Post('sync')
   @ApiOperation({ summary: 'Synchronize approved translations from the Bible provider catalog' })
-  syncTranslations() {
-    return { data: this.bibleService.syncTranslations() };
+  async syncTranslations() {
+    return { data: await this.bibleService.syncTranslations() };
   }
 
   @Get('sync-logs')
