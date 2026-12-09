@@ -2,6 +2,8 @@ import { Injectable, NotFoundException, ServiceUnavailableException } from '@nes
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BibleSyncLogEntity } from '../entities/bible-sync-log.entity';
+import { BibleBookEntity } from '../entities/bible-book.entity';
+import { BibleChapterEntity } from '../entities/bible-chapter.entity';
 import { BibleTranslationEntity } from '../entities/bible-translation.entity';
 import { FreeUseBibleProvider } from '../providers/free-use-bible.provider';
 
@@ -43,6 +45,10 @@ export class BibleService {
     private readonly translationsRepo: Repository<BibleTranslationEntity>,
     @InjectRepository(BibleSyncLogEntity)
     private readonly syncLogsRepo: Repository<BibleSyncLogEntity>,
+    @InjectRepository(BibleBookEntity)
+    private readonly booksRepo: Repository<BibleBookEntity>,
+    @InjectRepository(BibleChapterEntity)
+    private readonly chaptersRepo: Repository<BibleChapterEntity>,
   ) {}
 
   private getApproved(id: string) {
@@ -53,7 +59,7 @@ export class BibleService {
 
   async getTranslations() {
     const { translations } = await this.provider.getAvailableTranslations();
-    const stored = await this.translationsRepo.find({ where: { isEnabled: true } });
+    const stored = await this.translationsRepo.find();
     const storedById = new Map(stored.map((item) => [item.externalId, item]));
 
     return APPROVED_TRANSLATIONS.flatMap((approved) => {
@@ -141,6 +147,34 @@ export class BibleService {
       });
 
       await this.translationsRepo.upsert(records, ['provider', 'externalId']);
+      for (const approved of APPROVED_TRANSLATIONS) {
+        const translation = await this.translationsRepo.findOneBy({ provider: 'FREE_USE_BIBLE_API', externalId: approved.id });
+        if (!translation) continue;
+        const catalog = await this.provider.getBooks(approved.id);
+        const rawBooks = Array.isArray(catalog['books']) ? catalog['books'] : [];
+        const bookRecords: BibleBookEntity[] = [];
+        const chapterRecords: BibleChapterEntity[] = [];
+        for (const raw of rawBooks) {
+          if (typeof raw !== 'object' || raw === null) continue;
+          const book = raw as Record<string, unknown>;
+          if (typeof book['id'] !== 'string') continue;
+          const chaptersCount = typeof book['numberOfChapters'] === 'number' ? book['numberOfChapters'] : 0;
+          bookRecords.push(this.booksRepo.create({
+            translationId: translation.id,
+            externalId: book['id'],
+            name: typeof book['name'] === 'string' ? book['name'] : book['id'],
+            commonName: typeof book['commonName'] === 'string' ? book['commonName'] : (typeof book['name'] === 'string' ? book['name'] : book['id']),
+            sortOrder: typeof book['order'] === 'number' ? book['order'] : 0,
+            chaptersCount,
+            versesCount: typeof book['totalNumberOfVerses'] === 'number' ? book['totalNumberOfVerses'] : 0,
+          }));
+          for (let chapterNumber = 1; chapterNumber <= chaptersCount; chapterNumber++) {
+            chapterRecords.push(this.chaptersRepo.create({ translationId: translation.id, bookExternalId: book['id'], chapterNumber, versesCount: 0 }));
+          }
+        }
+        if (bookRecords.length) await this.booksRepo.upsert(bookRecords, ['translationId', 'externalId']);
+        if (chapterRecords.length) await this.chaptersRepo.upsert(chapterRecords, ['translationId', 'bookExternalId', 'chapterNumber']);
+      }
       log.status = 'SUCCESS';
       log.translationCount = records.length;
       log.completedAt = new Date();
