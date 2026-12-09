@@ -2,6 +2,26 @@ import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 
 const API_BASE_URL = 'https://bible.helloao.org/api';
 
+export interface ProviderTranslation {
+  id: string;
+  name: string;
+  shortName?: string;
+  language: string;
+  textDirection?: string;
+  licenseUrl?: string;
+  licenseNotice?: string;
+  licenseNotes?: string | null;
+  numberOfBooks?: number;
+  totalNumberOfChapters?: number;
+  totalNumberOfVerses?: number;
+  completeTranslationApiLink?: string;
+  simpleCompleteTranslationApiLink?: string;
+}
+
+export interface AvailableTranslationsResponse {
+  translations: ProviderTranslation[];
+}
+
 @Injectable()
 export class FreeUseBibleProvider {
   private async getJson<T>(path: string): Promise<T> {
@@ -24,12 +44,12 @@ export class FreeUseBibleProvider {
     return (await response.json()) as T;
   }
 
-  getAvailableTranslations(): Promise<{ translations: Array<Record<string, any>> }> {
-    return this.getJson('/available_translations.json');
+  getAvailableTranslations(): Promise<AvailableTranslationsResponse> {
+    return this.getJson<AvailableTranslationsResponse>('/available_translations.json');
   }
 
   getBooks(translationId: string): Promise<Record<string, unknown>> {
-    return this.getJson(`/${encodeURIComponent(translationId)}/books.json`);
+    return this.getJson<Record<string, unknown>>(`/${encodeURIComponent(translationId)}/books.json`);
   }
 
   getChapter(
@@ -37,12 +57,8 @@ export class FreeUseBibleProvider {
     bookId: string,
     chapterNumber: number,
   ): Promise<Record<string, unknown>> {
-    return this.getJson(
+    return this.getJson<Record<string, unknown>>(
       `/${encodeURIComponent(translationId)}/${encodeURIComponent(bookId)}/${chapterNumber}.simple.json`,
     );
-  }
-
-  getCompleteTranslation(translationId: string): Promise<Record<string, unknown>> {
-    return this.getJson(`/${encodeURIComponent(translationId)}/complete.simple.json`);
   }
 }
