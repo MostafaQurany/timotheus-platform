@@ -31,6 +31,8 @@ import { UsersModule } from './modules/users/users.module';
 import { BibleModule } from './modules/bible/bible.module';
 import { BibleTranslationEntity } from './modules/bible/entities/bible-translation.entity';
 import { BibleSyncLogEntity } from './modules/bible/entities/bible-sync-log.entity';
+import { BibleBookEntity } from './modules/bible/entities/bible-book.entity';
+import { BibleChapterEntity } from './modules/bible/entities/bible-chapter.entity';
 import {
   PrayerGroupEntity,
   PrayerMeetingEntity,
@@ -77,6 +79,8 @@ import {
           PrayerMeetingEntity,
           BibleTranslationEntity,
           BibleSyncLogEntity,
+          BibleBookEntity,
+          BibleChapterEntity,
         ],
         synchronize: false,
         ssl: config.get<string>('DB_SSL') === 'true' ? { rejectUnauthorized: false } : false,
