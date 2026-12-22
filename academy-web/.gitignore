@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local CMS/admin data
+.data/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# Build output and caches
+dist/
+build/
+.cache/
+.turbo/
+.vite/
+*.tsbuildinfo
+vite.config.*.timestamp-*
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*-debug.log*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Tooling scratch files
+.claude-replay.*
+.tmp-*

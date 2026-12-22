@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { HealthController } from './modules/health/health.controller';
+import { AcademyModule } from './modules/academy/academy.module';
+import { ConfigModule } from '@nestjs/config';
+import { databaseOptions } from './database/database-options';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthenticationModule } from './modules/authentication/authentication.module';
 import { AdminModule } from './modules/admin/admin.module';
@@ -40,6 +43,7 @@ import {
 } from './modules/open-heavens/entities/open-heavens.entity';
 
 @Module({
+  controllers: [HealthController],
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
@@ -47,14 +51,8 @@ import {
     }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get<string>('DB_HOST', 'localhost'),
-        port: config.get<number>('DB_PORT', 5432),
-        username: config.get<string>('DB_USERNAME', 'postgres'),
-        password: config.get<string>('DB_PASSWORD', 'postgres'),
-        database: config.get<string>('DB_NAME', 'timotheus_db'),
+      useFactory: () => ({
+        ...databaseOptions(),
         entities: [
           UserEntity,
           UserPreferencesEntity,
@@ -82,8 +80,6 @@ import {
           BibleBookEntity,
           BibleChapterEntity,
         ],
-        synchronize: false,
-        ssl: config.get<string>('DB_SSL') === 'true' ? { rejectUnauthorized: false } : false,
       }),
     }),
     AuthenticationModule,
@@ -96,6 +92,7 @@ import {
     OpenHeavensModule,
     UsersModule,
     BibleModule,
+    AcademyModule,
   ],
 })
 export class AppModule {}

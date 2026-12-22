@@ -1,0 +1,17 @@
+{
+  "name": "أكاديمية تيموثاوس | Timotheus Mission Academy",
+  "short_name": "أكاديمية تيموثاوس",
+  "description": "تعليم كتابي وتدريب عملي وتشكيل قادة وخدام أمناء.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a1533",
+  "theme_color": "#0a1533",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -25,19 +25,19 @@ export class LighthouseLinkEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'jsonb', default: () => '\'{"en":"","ar":"","de":""}\'' })
+  @Column({ type: 'json', default: () => '(\'{"en":"","ar":"","de":""}\')' })
   title: LighthouseLocalizedContent;
 
-  @Column({ type: 'jsonb', nullable: true })
+  @Column({ type: 'json', nullable: true })
   description: LighthouseLocalizedContent | null;
 
   @Column({ type: 'varchar', length: 100, nullable: true })
   icon: string | null;
 
-  @Column({ name: 'image_url', type: 'text', nullable: true })
+  @Column({ name: 'image_url', type: 'longtext', nullable: true })
   imageUrl: string | null;
 
-  @Column({ name: 'destination_url', type: 'text', nullable: true })
+  @Column({ name: 'destination_url', type: 'longtext', nullable: true })
   destinationUrl: string | null;
 
   @Column({ name: 'sort_order', type: 'integer', default: 0 })
@@ -50,12 +50,12 @@ export class LighthouseLinkEntity {
   })
   status: LighthouseLinkStatus;
 
-  @Column({ name: 'created_by', type: 'uuid' })
+  @Column({ name: 'created_by', type: 'varchar', length: 36 })
   createdBy: string;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamp with time zone' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 6 })
   updatedAt: Date;
 }

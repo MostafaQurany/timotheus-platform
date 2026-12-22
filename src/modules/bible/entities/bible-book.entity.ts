@@ -6,7 +6,7 @@ export class BibleBookEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'translation_id', type: 'uuid' })
+  @Column({ name: 'translation_id', type: 'varchar', length: 36 })
   translationId: string;
 
   @Column({ name: 'external_id', type: 'varchar', length: 12 })

@@ -15,14 +15,14 @@ export class AiKnowledgeChunkEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'document_id', type: 'uuid' })
+  @Column({ name: 'document_id', type: 'varchar', length: 36 })
   documentId: string;
 
   @ManyToOne(() => AiKnowledgeDocumentEntity, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'document_id' })
   document: AiKnowledgeDocumentEntity;
 
-  @Column({ name: 'chunk_content', type: 'text' })
+  @Column({ name: 'chunk_content', type: 'longtext' })
   chunkContent: string;
 
   @Column({ name: 'chunk_index', type: 'integer' })
@@ -31,12 +31,12 @@ export class AiKnowledgeChunkEntity {
   @Column({ type: 'varchar', length: 2 })
   language: string;
 
-  @Column({ type: 'jsonb', nullable: true })
+  @Column({ type: 'json', nullable: true })
   metadata: Record<string, unknown> | null;
 
-  @Column({ type: 'jsonb', nullable: true })
+  @Column({ type: 'json', nullable: true })
   embedding: number[] | null;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 }

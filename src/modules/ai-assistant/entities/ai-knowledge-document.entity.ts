@@ -17,7 +17,7 @@ export class AiKnowledgeDocumentEntity {
   @Column({ type: 'varchar', length: 200 })
   title: string;
 
-  @Column({ type: 'text', nullable: true })
+  @Column({ type: 'longtext', nullable: true })
   description: string | null;
 
   @Column({ type: 'varchar', length: 100, default: 'general' })
@@ -43,7 +43,7 @@ export class AiKnowledgeDocumentEntity {
   @Column({ name: 'file_size', type: 'integer' })
   fileSize: number;
 
-  @Column({ name: 'extracted_text', type: 'text', nullable: true, select: false })
+  @Column({ name: 'extracted_text', type: 'longtext', nullable: true, select: false })
   extractedText: string | null;
 
   @Column({
@@ -54,18 +54,18 @@ export class AiKnowledgeDocumentEntity {
   })
   processingStatus: AiKnowledgeProcessingStatus;
 
-  @Column({ name: 'uploaded_by', type: 'uuid' })
+  @Column({ name: 'uploaded_by', type: 'varchar', length: 36 })
   uploadedBy: string;
 
-  @Column({ name: 'reviewed_by', type: 'uuid', nullable: true })
+  @Column({ name: 'reviewed_by', type: 'varchar', length: 36, nullable: true })
   reviewedBy: string | null;
 
   @Column({ name: 'failure_code', type: 'varchar', length: 80, nullable: true })
   failureCode: string | null;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamp with time zone' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 6 })
   updatedAt: Date;
 }

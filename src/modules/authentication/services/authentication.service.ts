@@ -4,15 +4,17 @@ import {
   UnauthorizedException,
   BadRequestException,
   NotFoundException,
+  Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, MoreThan } from 'typeorm';
+import { Repository, MoreThan, IsNull } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { UserEntity } from '../../users/entities/user.entity';
 import { SessionEntity } from '../../users/entities/session.entity';
 import { PasswordResetTokenEntity } from '../../users/entities/password-reset-token.entity';
 import { UserPreferencesEntity } from '../../users/entities/user-preferences.entity';
+import { RecoveryEmailService } from './recovery-email.service';
 import { PasswordService } from './password.service';
 import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
@@ -24,6 +26,7 @@ import { UserLanguage } from '../../../common/enums/user-language.enum';
 
 @Injectable()
 export class AuthenticationService {
+  private readonly logger = new Logger(AuthenticationService.name);
   constructor(
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
@@ -34,6 +37,7 @@ export class AuthenticationService {
     private readonly passwordService: PasswordService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly recoveryEmail: RecoveryEmailService,
   ) {}
 
   /**
@@ -113,6 +117,14 @@ export class AuthenticationService {
       throw new UnauthorizedException(`Account is ${user.status}`);
     }
 
+    if (this.passwordService.isLegacyAcademyHash(user.passwordHash)) {
+      const passwordHash = await this.passwordService.hashPassword(dto.password);
+      await this.userRepository.update(
+        { id: user.id, passwordHash: user.passwordHash },
+        { passwordHash },
+      );
+    }
+
     return this.createSession(user, ipAddress, userAgent);
   }
 
@@ -132,7 +144,7 @@ export class AuthenticationService {
         refreshTokenHash: tokenHash,
         expiresAt: MoreThan(new Date()),
       },
-      relations: ['user'],
+      relations: { user:true },
     });
 
     if (!session || session.revokedAt) {
@@ -165,7 +177,7 @@ export class AuthenticationService {
       );
     } else {
       await this.sessionRepository.update(
-        { userId, revokedAt: null },
+        { userId, revokedAt: IsNull() },
         { revokedAt: new Date() },
       );
     }
@@ -180,38 +192,19 @@ export class AuthenticationService {
     dto: ForgotPasswordDto,
     allowedRoles?: readonly UserRole[],
   ) {
-    const normalizedEmail = dto.email.trim().toLowerCase();
-    const user = await this.userRepository.findOne({ where: { email: normalizedEmail } });
-
-    // Always return generic success message to prevent user enumeration
-    if (
-      user &&
-      user.status === AccountStatus.ACTIVE &&
-      (!allowedRoles || allowedRoles.includes(user.role))
-    ) {
-      const rawToken = this.passwordService.generateSecureToken(32);
-      const tokenHash = this.passwordService.hashToken(rawToken);
-
-      const minutes = Number(
-        this.configService.get('PASSWORD_RESET_EXPIRES_IN_MINUTES') || 60,
-      );
-      const expiresAt = new Date(Date.now() + minutes * 60 * 1000);
-
-      const resetEntity = this.passwordResetRepository.create({
-        userId: user.id,
-        tokenHash,
-        expiresAt,
-      });
-
-      await this.passwordResetRepository.save(resetEntity);
-
-      // In production, integrate email service here with rawToken
+    this.recoveryEmail.assertConfigured();
+    const user = await this.userRepository.findOne({ where: { email: dto.email.trim().toLowerCase() } });
+    if (user && user.status === AccountStatus.ACTIVE && (!allowedRoles || allowedRoles.includes(user.role))) {
+      const recent = await this.passwordResetRepository.findOneBy({ userId: user.id, createdAt: MoreThan(new Date(Date.now() - 60_000)) });
+      if (!recent) {
+        const rawToken = this.passwordService.generateSecureToken(32);
+        const minutes = Number(this.configService.get('PASSWORD_RESET_EXPIRES_IN_MINUTES') || 60);
+        const record = await this.passwordResetRepository.save(this.passwordResetRepository.create({ userId: user.id, tokenHash:this.passwordService.hashToken(rawToken), expiresAt:new Date(Date.now()+minutes*60_000) }));
+        try { await this.recoveryEmail.send(user.email, rawToken, minutes); }
+        catch { await this.passwordResetRepository.delete(record.id); this.logger.error('Password recovery delivery failed'); }
+      }
     }
-
-    return {
-      success: true,
-      message: 'If an eligible account exists, the recovery request has been accepted.',
-    };
+    return { success:true, message:'If an eligible account exists, the recovery request has been accepted.' };
   }
 
   /**
@@ -219,40 +212,19 @@ export class AuthenticationService {
    */
   async resetPassword(dto: ResetPasswordDto, allowedRoles?: readonly UserRole[]) {
     const tokenHash = this.passwordService.hashToken(dto.token);
-
-    const resetRecord = await this.passwordResetRepository.findOne({
-      where: {
-        tokenHash,
-        expiresAt: MoreThan(new Date()),
-      },
-      relations: ['user'],
-    });
-
-    if (
-      !resetRecord ||
-      resetRecord.usedAt ||
-      (allowedRoles && !allowedRoles.includes(resetRecord.user.role))
-    ) {
-      throw new BadRequestException('Reset token is invalid or has expired');
-    }
-
+    const initial = await this.passwordResetRepository.findOneBy({tokenHash,expiresAt:MoreThan(new Date()),usedAt:IsNull()});
+    if (!initial) throw new BadRequestException('Reset token is invalid or has expired');
     const newHash = await this.passwordService.hashPassword(dto.newPassword);
-    await this.userRepository.update(resetRecord.userId, { passwordHash: newHash });
-
-    // Mark token used
-    resetRecord.usedAt = new Date();
-    await this.passwordResetRepository.save(resetRecord);
-
-    // Revoke all existing sessions for safety
-    await this.sessionRepository.update(
-      { userId: resetRecord.userId, revokedAt: null },
-      { revokedAt: new Date() },
-    );
-
-    return {
-      success: true,
-      message: 'Password has been reset successfully. Please log in with your new password.',
-    };
+    await this.userRepository.manager.transaction(async manager => {
+      const user = await manager.findOne(UserEntity,{where:{id:initial.userId},lock:{mode:'pessimistic_write'}});
+      const reset = await manager.findOne(PasswordResetTokenEntity,{where:{tokenHash,expiresAt:MoreThan(new Date()),usedAt:IsNull()},lock:{mode:'pessimistic_write'}});
+      if (!user||user.status!==AccountStatus.ACTIVE||!reset||(allowedRoles&&!allowedRoles.includes(user.role))) throw new BadRequestException('Reset token is invalid or has expired');
+      const now=new Date();
+      await manager.update(UserEntity,user.id,{passwordHash:newHash,emailVerifiedAt:user.emailVerifiedAt??now});
+      await manager.update(PasswordResetTokenEntity,{userId:user.id,usedAt:IsNull()},{usedAt:now});
+      await manager.update(SessionEntity,{userId:user.id,revokedAt:IsNull()},{revokedAt:now});
+    });
+    return {success:true,message:'Password has been reset successfully. Please log in with your new password.'};
   }
 
   /**

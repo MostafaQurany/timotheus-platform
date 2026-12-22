@@ -42,7 +42,7 @@ export class AdminUsersService {
 
     if (query.search?.trim()) {
       queryBuilder.andWhere(
-        '(user.fullName ILIKE :search OR user.email ILIKE :search)',
+        '(LOWER(user.fullName) LIKE LOWER(:search) OR LOWER(user.email) LIKE LOWER(:search))',
         { search: `%${query.search.trim()}%` },
       );
     }

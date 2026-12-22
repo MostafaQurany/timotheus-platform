@@ -17,7 +17,7 @@ export class AiPromptVersionEntity {
   @Column({ name: 'prompt_name', type: 'varchar', length: 100 })
   promptName: string;
 
-  @Column({ type: 'text' })
+  @Column({ type: 'longtext' })
   content: string;
 
   @Column({ type: 'integer' })
@@ -29,15 +29,15 @@ export class AiPromptVersionEntity {
   @Column({ type: 'enum', enum: AiPromptStatus, default: AiPromptStatus.DRAFT })
   status: AiPromptStatus;
 
-  @Column({ name: 'created_by', type: 'uuid' })
+  @Column({ name: 'created_by', type: 'varchar', length: 36 })
   createdBy: string;
 
-  @Column({ name: 'published_by', type: 'uuid', nullable: true })
+  @Column({ name: 'published_by', type: 'varchar', length: 36, nullable: true })
   publishedBy: string | null;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 
-  @Column({ name: 'published_at', type: 'timestamp with time zone', nullable: true })
+  @Column({ name: 'published_at', type: 'datetime', precision: 6, nullable: true })
   publishedAt: Date | null;
 }

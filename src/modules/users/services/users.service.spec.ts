@@ -111,7 +111,7 @@ describe('UsersService', () => {
       updatedAt: undefined,
     });
     expect(preferencesRepository.query).toHaveBeenCalledWith(
-      expect.stringContaining('ON CONFLICT ("user_id") DO NOTHING'),
+      expect.stringContaining('ON DUPLICATE KEY UPDATE user_id=VALUES(user_id)'),
       ['user-id'],
     );
   });

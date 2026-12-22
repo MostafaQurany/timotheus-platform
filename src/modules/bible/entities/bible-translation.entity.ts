@@ -24,28 +24,28 @@ export class BibleTranslationEntity {
   @Column({ type: 'varchar', length: 3 })
   direction: string;
 
-  @Column({ name: 'copyright_text', type: 'text' })
+  @Column({ name: 'copyright_text', type: 'longtext' })
   copyrightText: string;
 
-  @Column({ name: 'copyright_url', type: 'text' })
+  @Column({ name: 'copyright_url', type: 'longtext' })
   copyrightUrl: string;
 
   @Column({ name: 'application_key', type: 'varchar', length: 40, default: '' })
   applicationKey: string;
 
-  @Column({ name: 'copyright_holder', type: 'text', default: '' })
+  @Column({ name: 'copyright_holder', type: 'longtext', default: () => "('')" })
   copyrightHolder: string;
 
   @Column({ name: 'license_name', type: 'varchar', length: 80, default: 'Unverified' })
   licenseName: string;
 
-  @Column({ name: 'license_url', type: 'text', default: '' })
+  @Column({ name: 'license_url', type: 'longtext', default: () => "('')" })
   licenseUrl: string;
 
   @Column({ name: 'license_status', type: 'varchar', length: 20, default: 'unverified' })
   licenseStatus: string;
 
-  @Column({ name: 'attribution_requirements', type: 'text', default: '' })
+  @Column({ name: 'attribution_requirements', type: 'longtext', default: () => "('')" })
   attributionRequirements: string;
 
   @Column({ name: 'license_verified', type: 'boolean', default: false })
@@ -69,9 +69,9 @@ export class BibleTranslationEntity {
   @Column({ name: 'is_enabled', type: 'boolean', default: true })
   isEnabled: boolean;
 
-  @Column({ type: 'jsonb', default: () => "'{}'::jsonb" })
+  @Column({ type: 'json', default: () => "('{}')" })
   metadata: Record<string, unknown>;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 6 })
   updatedAt: Date;
 }

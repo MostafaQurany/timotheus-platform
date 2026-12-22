@@ -1,0 +1,10 @@
+{
+  "description": "Provides a two-year mentorship study program designed to create lasting positive impact on learners' lives through guided spiritual growth.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

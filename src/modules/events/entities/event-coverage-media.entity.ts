@@ -20,7 +20,7 @@ export class EventCoverageMediaEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'coverage_id', type: 'uuid' })
+  @Column({ name: 'coverage_id', type: 'varchar', length: 36 })
   coverageId: string;
 
   @ManyToOne(() => EventCoverageEntity, (coverage) => coverage.media, {
@@ -32,15 +32,15 @@ export class EventCoverageMediaEntity {
   @Column({ name: 'media_type', type: 'enum', enum: EventCoverageMediaType })
   mediaType: EventCoverageMediaType;
 
-  @Column({ name: 'media_url', type: 'text' })
+  @Column({ name: 'media_url', type: 'longtext' })
   mediaUrl: string;
 
-  @Column({ name: 'thumbnail_url', type: 'text', nullable: true })
+  @Column({ name: 'thumbnail_url', type: 'longtext', nullable: true })
   thumbnailUrl: string | null;
 
   @Column({ name: 'sort_order', type: 'integer', default: 0 })
   sortOrder: number;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 }

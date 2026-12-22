@@ -7,8 +7,8 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import { Repository } from 'typeorm';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { QueryFailedError, Repository } from 'typeorm';
 import {
   AiChannel,
   AiConversationStatus,
@@ -102,10 +102,10 @@ export class AiWhatsappService {
         'text' in item ? item.messageId : `${item.messageId}:${item.status}`;
       const eventType = 'text' in item ? 'messages.text' : 'messages.status';
       const eventPayload = item as unknown as Record<string, unknown>;
-      const insert = await this.eventRepository
-        .createQueryBuilder()
-        .insert()
-        .values({
+      const insertedId = randomUUID();
+      try {
+        await this.eventRepository.insert({
+          id: insertedId,
           externalEventId: eventId,
           eventType,
           payload: eventPayload,
@@ -114,12 +114,12 @@ export class AiWhatsappService {
           errorCode: null,
           receivedAt: new Date(),
           processedAt: null,
-        })
-        .orIgnore()
-        .returning(['id'])
-        .execute();
-      const insertedId = insert.raw[0]?.id as string | undefined;
-      if (!insertedId) {
+        });
+      } catch (error) {
+        if (!(error instanceof QueryFailedError) ||
+            (error.driverError as { code?: string }).code !== 'ER_DUP_ENTRY') {
+          throw error;
+        }
         duplicates += 1;
         continue;
       }
@@ -138,7 +138,7 @@ export class AiWhatsappService {
     });
     const lastEvent = await this.eventRepository.findOne({
       order: { receivedAt: 'DESC' },
-      select: ['id', 'eventType', 'status', 'errorCode', 'receivedAt'],
+      select: { id:true,eventType:true,status:true,errorCode:true,receivedAt:true },
     });
     const [received, processed, failed] = await Promise.all([
       this.eventRepository.count(),
@@ -293,7 +293,7 @@ export class AiWhatsappService {
     }
     const message = await this.messageRepository
       .createQueryBuilder('message')
-      .where("message.metadata ->> 'externalMessageId' = :messageId", {
+      .where("JSON_UNQUOTE(JSON_EXTRACT(message.metadata, '$.externalMessageId')) = :messageId", {
         messageId: payload.messageId,
       })
       .getOne();

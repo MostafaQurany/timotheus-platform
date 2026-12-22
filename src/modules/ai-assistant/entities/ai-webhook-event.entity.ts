@@ -20,7 +20,7 @@ export class AiWebhookEventEntity {
   @Column({ name: 'event_type', type: 'varchar', length: 80 })
   eventType: string;
 
-  @Column({ type: 'jsonb' })
+  @Column({ type: 'json' })
   payload: Record<string, unknown>;
 
   @Column({
@@ -36,12 +36,12 @@ export class AiWebhookEventEntity {
   @Column({ name: 'error_code', type: 'varchar', length: 80, nullable: true })
   errorCode: string | null;
 
-  @Column({ name: 'received_at', type: 'timestamp with time zone' })
+  @Column({ name: 'received_at', type: 'datetime', precision: 6 })
   receivedAt: Date;
 
-  @Column({ name: 'processed_at', type: 'timestamp with time zone', nullable: true })
+  @Column({ name: 'processed_at', type: 'datetime', precision: 6, nullable: true })
   processedAt: Date | null;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 }

@@ -24,48 +24,54 @@ export class EventEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'jsonb', default: () => '\'{"en":"","ar":"","de":""}\'' })
+  @Column({ type: 'json', default: () => '(\'{"en":"","ar":"","de":""}\')' })
   title: EventLocalizedContent;
 
-  @Column({ type: 'jsonb', nullable: true })
+  @Column({ type: 'json', nullable: true })
   description: EventLocalizedContent | null;
 
-  @Column({ name: 'short_description', type: 'jsonb', nullable: true })
+  @Column({ name: 'short_description', type: 'json', nullable: true })
   shortDescription: EventLocalizedContent | null;
 
-  @Column({ name: 'cover_image', type: 'text', nullable: true })
+  @Column({ name: 'cover_image', type: 'longtext', nullable: true })
   coverImage: string | null;
 
   @Column({ type: 'varchar', length: 100, nullable: true })
   category: string | null;
 
-  @Column({ name: 'start_at', type: 'timestamp with time zone', nullable: true })
+  @Column({ name: 'start_at', type: 'datetime', precision: 6, nullable: true })
   startAt: Date | null;
 
-  @Column({ name: 'end_at', type: 'timestamp with time zone', nullable: true })
+  @Column({ name: 'end_at', type: 'datetime', precision: 6, nullable: true })
   endAt: Date | null;
 
-  @Column({ type: 'jsonb', nullable: true })
+  @Column({ type: 'json', nullable: true })
   location: EventLocalizedContent | null;
 
-  @Column({ name: 'registration_url', type: 'text', nullable: true })
+  @Column({ name: 'registration_url', type: 'longtext', nullable: true })
   registrationUrl: string | null;
 
-  @Column({ name: 'additional_info', type: 'jsonb', nullable: true })
+  @Column({ name: 'additional_info', type: 'json', nullable: true })
   additionalInfo: EventLocalizedContent | null;
 
   @Column({ type: 'enum', enum: EventStatus, default: EventStatus.DRAFT })
   status: EventStatus;
 
-  @Column({ name: 'created_by', type: 'uuid' })
+  @Column({ name: 'created_by', type: 'varchar', length: 36 })
   createdBy: string;
 
   @OneToMany(() => EventCoverageEntity, (coverage) => coverage.event)
   coverages: EventCoverageEntity[];
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @Column({ name: 'visible_on_website', default: true })
+  visibleOnWebsite: boolean;
+
+  @Column({ name: 'visible_on_mobile', default: true })
+  visibleOnMobile: boolean;
+
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamp with time zone' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 6 })
   updatedAt: Date;
 }

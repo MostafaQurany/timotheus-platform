@@ -8,10 +8,10 @@ export class AiUsageLogEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'user_id', type: 'uuid', nullable: true })
+  @Column({ name: 'user_id', type: 'varchar', length: 36, nullable: true })
   userId: string | null;
 
-  @Column({ name: 'conversation_id', type: 'uuid', nullable: true })
+  @Column({ name: 'conversation_id', type: 'varchar', length: 36, nullable: true })
   conversationId: string | null;
 
   @Column({ type: 'enum', enum: AiChannel })
@@ -41,6 +41,6 @@ export class AiUsageLogEntity {
   @Column({ name: 'error_code', type: 'varchar', length: 80, nullable: true })
   errorCode: string | null;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 }

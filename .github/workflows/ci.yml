@@ -1,0 +1,87 @@
+name: Timotheus verification
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_USER: timotheus_test
+          MARIADB_PASSWORD: local_ci_test_only
+          MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+          MARIADB_DATABASE: timotheus_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      NODE_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USERNAME: timotheus_test
+      DB_PASSWORD: local_ci_test_only
+      DB_NAME: timotheus_ci
+      DB_SSL: 'false'
+      JWT_ACCESS_SECRET: ci-local-ephemeral-secret-for-automated-tests-only
+      PUBLIC_API_URL: http://localhost:3000
+      ACADEMY_PUBLIC_URL: http://localhost:3001
+      CORS_ORIGINS: http://localhost:5173,http://localhost:3001
+      TIMOTHEUS_ADMIN_NAME: CI Test Administrator
+      TIMOTHEUS_ADMIN_EMAIL: admin@example.invalid
+      TIMOTHEUS_ADMIN_PASSWORD: ci-only-Test1234
+      TEST_ADMIN_EMAIL: admin@example.invalid
+      TEST_ADMIN_PASSWORD: ci-only-Test1234
+      TIMOTHEUS_E2E_DISPOSABLE_DB: 'true'
+      TIMOTHEUS_API_URL: http://localhost:3000/api/v1
+      NEXT_TELEMETRY_DISABLED: '1'
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: 25252
+      SMTP_REQUIRE_TLS: 'false'
+      SMTP_FROM: ci@example.invalid
+      TEST_SMTP_CAPTURE_FILE: /tmp/timotheus-test-mail.eml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            dashboard/package-lock.json
+            academy-web/package-lock.json
+      - run: npm ci
+      - run: npm run install:frontends
+      - run: npm test -- --runInBand
+      - run: npm --prefix dashboard test
+      - run: npm run build
+      - run: npm run build:dashboard
+      - run: npm run build:academy
+      - run: npm run migration:run:prod
+      - run: npm run admin:create:prod
+      - run: npm run test:import
+      - run: npx playwright-core install --with-deps chromium
+      - name: Start isolated applications and run integration tests
+        run: |
+          node scripts/smtp-test-sink.mjs > /tmp/timotheus-smtp.log 2>&1 &
+          npm run start:prod > /tmp/timotheus-api.log 2>&1 &
+          npm run dev:dashboard > /tmp/timotheus-dashboard.log 2>&1 &
+          npm --prefix academy-web run start -- --port 3001 > /tmp/timotheus-academy.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl -fsS http://localhost:3000/health/ready >/dev/null && curl -fsS http://localhost:5173 >/dev/null && curl -fsS http://localhost:3001/api/health >/dev/null; then break; fi
+            if [ "$attempt" = 60 ]; then cat /tmp/timotheus-api.log /tmp/timotheus-dashboard.log /tmp/timotheus-academy.log; exit 1; fi
+            sleep 2
+          done
+          npm run test:integration
+          npm run test:browser
+      - name: Validate deployment manifest and build production images
+        run: |
+          export TIMOTHEUS_ENV_FILE=.env.production.example
+          docker compose --env-file .env.production.example -f docker-compose.yml -f docker-compose.production.yml config --quiet
+          docker compose --env-file .env.production.example build api dashboard academy

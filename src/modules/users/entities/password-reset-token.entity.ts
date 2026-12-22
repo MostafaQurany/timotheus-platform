@@ -15,7 +15,7 @@ export class PasswordResetTokenEntity {
   id: string;
 
   @Index()
-  @Column({ name: 'user_id', type: 'uuid' })
+  @Column({ name: 'user_id', type: 'varchar', length: 36 })
   userId: string;
 
   @ManyToOne(() => UserEntity, { onDelete: 'CASCADE' })
@@ -25,12 +25,12 @@ export class PasswordResetTokenEntity {
   @Column({ name: 'token_hash' })
   tokenHash: string;
 
-  @Column({ name: 'expires_at', type: 'timestamp with time zone' })
+  @Column({ name: 'expires_at', type: 'datetime', precision: 6 })
   expiresAt: Date;
 
-  @Column({ name: 'used_at', type: 'timestamp with time zone', nullable: true })
+  @Column({ name: 'used_at', type: 'datetime', precision: 6, nullable: true })
   usedAt: Date | null;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 }

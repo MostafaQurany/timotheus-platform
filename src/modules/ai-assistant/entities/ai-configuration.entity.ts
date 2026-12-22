@@ -30,7 +30,7 @@ export class AiConfigurationEntity {
   @Column({ name: 'rag_top_k', type: 'integer', default: 5 })
   ragTopK: number;
 
-  @Column({ name: 'similarity_threshold', type: 'double precision', default: 0.7 })
+  @Column({ name: 'similarity_threshold', type: 'double', default: 0.7 })
   similarityThreshold: number;
 
   @Column({ name: 'max_message_length', type: 'integer', default: 4000 })
@@ -45,6 +45,6 @@ export class AiConfigurationEntity {
   @Column({ name: 'academy_whatsapp_number', type: 'varchar', length: 32, nullable: true })
   academyWhatsappNumber: string | null;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamp with time zone' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 6 })
   updatedAt: Date;
 }

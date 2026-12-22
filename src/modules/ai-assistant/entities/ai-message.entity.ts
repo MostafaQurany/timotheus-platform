@@ -19,7 +19,7 @@ export class AiMessageEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'conversation_id', type: 'uuid' })
+  @Column({ name: 'conversation_id', type: 'varchar', length: 36 })
   conversationId: string;
 
   @ManyToOne(() => AiConversationEntity, (conversation) => conversation.messages, {
@@ -31,7 +31,7 @@ export class AiMessageEntity {
   @Column({ name: 'sender_type', type: 'enum', enum: AiMessageSenderType })
   senderType: AiMessageSenderType;
 
-  @Column({ type: 'text' })
+  @Column({ type: 'longtext' })
   content: string;
 
   @Column({ type: 'enum', enum: AiMessageStatus })
@@ -49,12 +49,12 @@ export class AiMessageEntity {
   @Column({ name: 'output_tokens', type: 'integer', nullable: true })
   outputTokens: number | null;
 
-  @Column({ type: 'jsonb', nullable: true })
+  @Column({ type: 'json', nullable: true })
   metadata: Record<string, unknown> | null;
 
   @Column({ name: 'delivery_status', type: 'varchar', length: 32, nullable: true })
   deliveryStatus: string | null;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 }

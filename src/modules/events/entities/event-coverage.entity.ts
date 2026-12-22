@@ -20,7 +20,7 @@ export class EventCoverageEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'event_id', type: 'uuid', nullable: true })
+  @Column({ name: 'event_id', type: 'varchar', length: 36, nullable: true })
   eventId: string | null;
 
   @ManyToOne(() => EventEntity, (event) => event.coverages, {
@@ -30,24 +30,24 @@ export class EventCoverageEntity {
   @JoinColumn({ name: 'event_id' })
   event: EventEntity | null;
 
-  @Column({ type: 'jsonb', default: () => '\'{"en":"","ar":"","de":""}\'' })
+  @Column({ type: 'json', default: () => '(\'{"en":"","ar":"","de":""}\')' })
   title: EventLocalizedContent;
 
-  @Column({ type: 'jsonb', nullable: true })
+  @Column({ type: 'json', nullable: true })
   description: EventLocalizedContent | null;
 
   @Column({ type: 'enum', enum: EventStatus, default: EventStatus.DRAFT })
   status: EventStatus;
 
-  @Column({ name: 'created_by', type: 'uuid' })
+  @Column({ name: 'created_by', type: 'varchar', length: 36 })
   createdBy: string;
 
   @OneToMany(() => EventCoverageMediaEntity, (media) => media.coverage)
   media: EventCoverageMediaEntity[];
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamp with time zone' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 6 })
   updatedAt: Date;
 }

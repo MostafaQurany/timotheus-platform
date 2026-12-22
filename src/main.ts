@@ -5,12 +5,17 @@ import { ConfigService } from '@nestjs/config';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { resolve } from 'node:path';
 import { AppModule } from './app.module';
+import { runStartupMigrations } from './database/startup-migrations';
 
 async function bootstrap() {
+  await runStartupMigrations();
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
   });
   const configService = app.get(ConfigService);
+
+  // Keep Nest's raw-body capture for signed webhooks while accepting bounded CMS snapshots and donation images.
+  app.useBodyParser('json', { limit: '5mb' });
 
   // Global Input Validation & Sanitization
   app.useGlobalPipes(
@@ -59,4 +64,4 @@ async function bootstrap() {
   console.log(`📚 Swagger API Documentation is available on: http://localhost:${port}/api/docs`);
 }
 
-bootstrap();
+bootstrap().catch(error => { console.error('API startup failed:', error instanceof Error ? error.message : 'Unknown error'); process.exitCode = 1; });

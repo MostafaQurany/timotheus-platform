@@ -15,7 +15,7 @@ export class SessionEntity {
   id: string;
 
   @Index()
-  @Column({ name: 'user_id', type: 'uuid' })
+  @Column({ name: 'user_id', type: 'varchar', length: 36 })
   userId: string;
 
   @ManyToOne(() => UserEntity, (user) => user.sessions, { onDelete: 'CASCADE' })
@@ -25,21 +25,21 @@ export class SessionEntity {
   @Column({ name: 'refresh_token_hash' })
   refreshTokenHash: string;
 
-  @Column({ name: 'expires_at', type: 'timestamp with time zone' })
+  @Column({ name: 'expires_at', type: 'datetime', precision: 6 })
   expiresAt: Date;
 
-  @Column({ name: 'revoked_at', type: 'timestamp with time zone', nullable: true })
+  @Column({ name: 'revoked_at', type: 'datetime', precision: 6, nullable: true })
   revokedAt: Date | null;
 
-  @Column({ name: 'user_agent', type: 'text', nullable: true })
+  @Column({ name: 'user_agent', type: 'longtext', nullable: true })
   userAgent: string | null;
 
   @Column({ name: 'ip_address', length: 45, nullable: true })
   ipAddress: string | null;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 
-  @Column({ name: 'last_used_at', type: 'timestamp with time zone', default: () => 'CURRENT_TIMESTAMP' })
+  @Column({ name: 'last_used_at', type: 'datetime', precision: 6, default: () => 'CURRENT_TIMESTAMP' })
   lastUsedAt: Date;
 }

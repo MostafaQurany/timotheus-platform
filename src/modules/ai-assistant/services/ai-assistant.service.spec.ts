@@ -71,7 +71,7 @@ describe('AiAssistantService', () => {
       });
     }
     expect(transactionManager.query).toHaveBeenCalledWith(
-      'SELECT pg_advisory_xact_lock(hashtext($1)::bigint)',
+      'SELECT id FROM users WHERE id = ? FOR UPDATE',
       [userId],
     );
     expect(transactionUsageRepository.createQueryBuilder).toHaveBeenCalled();

@@ -21,7 +21,7 @@ export class AiConversationEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'user_id', type: 'uuid', nullable: true })
+  @Column({ name: 'user_id', type: 'varchar', length: 36, nullable: true })
   userId: string | null;
 
   @Column({ type: 'enum', enum: AiChannel })
@@ -43,15 +43,15 @@ export class AiConversationEntity {
   })
   status: AiConversationStatus;
 
-  @Column({ name: 'last_message_at', type: 'timestamp with time zone', nullable: true })
+  @Column({ name: 'last_message_at', type: 'datetime', precision: 6, nullable: true })
   lastMessageAt: Date | null;
 
   @OneToMany(() => AiMessageEntity, (message) => message.conversation)
   messages: AiMessageEntity[];
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamp with time zone' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 6 })
   updatedAt: Date;
 }

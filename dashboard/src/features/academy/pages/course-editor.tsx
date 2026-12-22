@@ -1,0 +1,76 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { Button } from '../../../components/ui/button'
+import { Card } from '../../../components/ui/card'
+import { academyApi, type AcademyCourse, type AcademyLesson, type AcademyTranslation } from '../api/academy.api'
+
+const locales = ['en', 'ar', 'de'] as const
+const localeNames = { en: 'English', ar: 'Arabic', de: 'German' }
+
+function translationsFor(values: AcademyTranslation[]): AcademyTranslation[] {
+  return locales.map(locale => values.find(value => value.locale === locale) ?? { locale, title: '' })
+}
+
+function TranslationFields({ values, onChange, lesson = false }: { values: AcademyTranslation[]; onChange: (values: AcademyTranslation[]) => void; lesson?: boolean }) {
+  return <div className="page-stack">
+    {translationsFor(values).map(translation => {
+      const update = (key: keyof AcademyTranslation, value: string) => {
+        onChange(translationsFor(values).map(item => item.locale === translation.locale ? { ...item, [key]: value } : item))
+      }
+      return <fieldset key={translation.locale} className="card" dir={translation.locale === 'ar' ? 'rtl' : 'ltr'}>
+        <legend>{localeNames[translation.locale]}</legend>
+        <label className="form-field">Title<input required value={translation.title} onChange={event => update('title', event.target.value)} /></label>
+        {!lesson && <label className="form-field">Short description<input value={translation.shortDescription ?? ''} onChange={event => update('shortDescription', event.target.value)} /></label>}
+        <label className="form-field">Description<textarea rows={3} value={translation.description ?? ''} onChange={event => update('description', event.target.value)} /></label>
+        {lesson && <label className="form-field">Lesson text<textarea rows={6} value={translation.supportingText ?? ''} onChange={event => update('supportingText', event.target.value)} /></label>}
+      </fieldset>
+    })}
+  </div>
+}
+
+function LessonEditor({ courseId, existing, onClose }: { courseId: string; existing?: AcademyLesson; onClose: () => void }) {
+  const client = useQueryClient()
+  const [lesson, setLesson] = useState<Omit<AcademyLesson, 'courseId'>>(existing ? { id: existing.id, slug: existing.slug, status: existing.status, displayOrder: existing.displayOrder, translations: translationsFor(existing.translations), videoUrl: existing.videoUrl, attachments: existing.attachments } : { id: '', slug: '', status: 'draft', displayOrder: 0, translations: translationsFor([]), videoUrl: null, attachments: [] })
+  const save = useMutation({ mutationFn: () => academyApi.saveLesson(courseId, { ...lesson, videoUrl: lesson.videoUrl || null, attachments: lesson.attachments.map(value => value.trim()).filter(Boolean) }), onSuccess: () => { toast.success('Lesson saved'); void client.invalidateQueries({ queryKey: ['academy', 'lessons', courseId] }); onClose() }, onError: () => toast.error('Unable to save lesson. Check the lesson fields.') })
+  return <form className="page-stack" onSubmit={event => { event.preventDefault(); save.mutate() }}>
+    <div className="filter-bar">
+      <label className="form-field">Slug<input required pattern="[a-z0-9]+(-[a-z0-9]+)*" value={lesson.slug} onChange={event => setLesson({ ...lesson, slug: event.target.value })} /></label>
+      <label className="form-field">Order<input type="number" min={0} value={lesson.displayOrder} onChange={event => setLesson({ ...lesson, displayOrder: Number(event.target.value) })} /></label>
+      <label className="form-field">Status<select value={lesson.status} onChange={event => setLesson({ ...lesson, status: event.target.value as AcademyLesson['status'] })}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+    </div>
+    <TranslationFields lesson values={lesson.translations} onChange={translations => setLesson({ ...lesson, translations })} />
+    <label className="form-field">Video URL<input type="url" value={lesson.videoUrl ?? ''} onChange={event => setLesson({ ...lesson, videoUrl: event.target.value })} /></label>
+    <label className="form-field">Attachment links (one per line)<textarea rows={3} value={lesson.attachments.join('\n')} onChange={event => setLesson({ ...lesson, attachments: event.target.value.split('\n') })} /></label>
+    <div className="filter-bar"><Button type="submit" disabled={save.isPending}>Save lesson</Button><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button></div>
+  </form>
+}
+
+export function CourseEditor({ course, onClose }: { course: AcademyCourse; onClose: () => void }) {
+  const client = useQueryClient()
+  const [draft, setDraft] = useState<AcademyCourse>({ ...course, translations: translationsFor(course.translations) })
+  const [lessonId, setLessonId] = useState<string | null>(null)
+  const lessons = useQuery({ queryKey: ['academy', 'lessons', course.id], queryFn: () => academyApi.listLessons(course.id) })
+  const save = useMutation({ mutationFn: () => academyApi.updateCourse(draft), onSuccess: () => { toast.success('Course saved'); void client.invalidateQueries({ queryKey: ['academy', 'courses'] }) }, onError: () => toast.error('Unable to save course. Check the course fields.') })
+  return <div className="page-stack">
+    <Card><div className="filter-bar"><h3>{course.slug}</h3><Button variant="secondary" onClick={onClose}>Back to courses</Button></div>
+      <form className="page-stack" onSubmit={event => { event.preventDefault(); save.mutate() }}>
+        <div className="filter-bar">
+          <label className="form-field">Slug<input required pattern="[a-z0-9]+(-[a-z0-9]+)*" value={draft.slug} onChange={event => setDraft({ ...draft, slug: event.target.value })} /></label>
+          <label className="form-field">Instructor<input value={draft.instructorName ?? ''} onChange={event => setDraft({ ...draft, instructorName: event.target.value })} /></label>
+          <label className="form-field">Order<input type="number" min={0} value={draft.displayOrder} onChange={event => setDraft({ ...draft, displayOrder: Number(event.target.value) })} /></label>
+          <label className="form-field">Status<select value={draft.status} onChange={event => setDraft({ ...draft, status: event.target.value as AcademyCourse['status'] })}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+        </div>
+        <TranslationFields values={draft.translations} onChange={translations => setDraft({ ...draft, translations })} />
+        <Button type="submit" disabled={save.isPending}>Save course</Button>
+      </form>
+    </Card>
+    <Card>
+      <div className="filter-bar"><h3>Lessons</h3><Button onClick={() => setLessonId('new')}>Add lesson</Button></div>
+      {lessons.isLoading && <p>Loading lessons…</p>}
+      {lessons.isError && <p role="alert">Unable to load lessons.</p>}
+      {lessons.data?.map(lesson => <div className="filter-bar" key={lesson.id}><span>{lesson.translations[0]?.title ?? lesson.slug} · {lesson.status}</span><Button variant="secondary" onClick={() => setLessonId(lesson.id)}>Edit</Button></div>)}
+      {lessonId !== null && <LessonEditor key={lessonId} courseId={course.id} existing={lessons.data?.find(lesson => lesson.id === lessonId)} onClose={() => setLessonId(null)} />}
+    </Card>
+  </div>
+}

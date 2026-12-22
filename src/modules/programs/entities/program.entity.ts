@@ -24,10 +24,10 @@ export class ProgramEntity {
   })
   type: ProgramType;
 
-  @Column({ type: 'jsonb' })
+  @Column({ type: 'json' })
   title: { en: string; ar: string; de: string };
 
-  @Column({ type: 'jsonb' })
+  @Column({ type: 'json' })
   description: { en: string; ar: string; de: string };
 
   @Column({ nullable: true })
@@ -36,9 +36,15 @@ export class ProgramEntity {
   @Column({ default: true })
   isActive: boolean;
 
-  @CreateDateColumn({ type: 'timestamp with time zone' })
+  @Column({ name: 'visible_on_website', default: true })
+  visibleOnWebsite: boolean;
+
+  @Column({ name: 'visible_on_mobile', default: true })
+  visibleOnMobile: boolean;
+
+  @CreateDateColumn({ type: 'datetime', precision: 6 })
   createdAt: Date;
 
-  @UpdateDateColumn({ type: 'timestamp with time zone' })
+  @UpdateDateColumn({ type: 'datetime', precision: 6 })
   updatedAt: Date;
 }

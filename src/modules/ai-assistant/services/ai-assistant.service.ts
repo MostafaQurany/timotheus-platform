@@ -245,7 +245,7 @@ export class AiAssistantService {
         .where('message.conversation_id = :conversationId', {
           conversationId: conversation.id,
         })
-        .andWhere("message.metadata ->> 'externalEventId' = :externalEventId", {
+        .andWhere("JSON_UNQUOTE(JSON_EXTRACT(message.metadata, '$.externalEventId')) = :externalEventId", {
           externalEventId,
         })
         .getOne();
@@ -271,7 +271,7 @@ export class AiAssistantService {
             conversationId: conversation.id,
           })
           .andWhere(
-            "message.metadata ->> 'inReplyToMessageId' = :userMessageId",
+            "JSON_UNQUOTE(JSON_EXTRACT(message.metadata, '$.inReplyToMessageId')) = :userMessageId",
             { userMessageId: userMessage.id },
           )
           .getOne()
@@ -399,7 +399,7 @@ export class AiAssistantService {
   ): Promise<AiUsageLogEntity> {
     return this.usageRepository.manager.transaction(async (manager) => {
       await manager.query(
-        'SELECT pg_advisory_xact_lock(hashtext($1)::bigint)',
+        'SELECT id FROM users WHERE id = ? FOR UPDATE',
         [userId],
       );
       const usageRepository = manager.getRepository(AiUsageLogEntity);
@@ -652,7 +652,7 @@ export class AiAssistantService {
     }
     if (filters.search?.trim()) {
       query.andWhere(
-        '(CAST(conversation.userId AS text) ILIKE :search OR conversation.externalIdentifier ILIKE :search)',
+        '(LOWER(conversation.userId) LIKE LOWER(:search) OR LOWER(conversation.externalIdentifier) LIKE LOWER(:search))',
         { search: `%${filters.search.trim()}%` },
       );
     }
@@ -696,10 +696,10 @@ export class AiAssistantService {
         }>(),
       this.usageRepository
         .createQueryBuilder('usage')
-        .select("date_trunc('day', usage.createdAt)", 'date')
+        .select("DATE(usage.createdAt)", 'date')
         .addSelect('COUNT(*)', 'requests')
         .addSelect('COALESCE(SUM(usage.totalTokens), 0)', 'tokens')
-        .groupBy("date_trunc('day', usage.createdAt)")
+        .groupBy("DATE(usage.createdAt)")
         .orderBy('date', 'DESC')
         .limit(30)
         .getRawMany(),

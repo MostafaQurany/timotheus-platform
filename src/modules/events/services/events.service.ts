@@ -46,6 +46,7 @@ export class EventsService {
     const now = new Date();
     const where: FindOptionsWhere<EventEntity> = {
       status: EventStatus.PUBLISHED,
+      visibleOnMobile: true,
     };
     if (query.category) where.category = query.category;
     if (query.type === 'upcoming') where.endAt = MoreThanOrEqual(now);
@@ -61,7 +62,7 @@ export class EventsService {
 
   async findPublicEvent(id: string) {
     const event = await this.eventRepository.findOne({
-      where: { id, status: EventStatus.PUBLISHED },
+      where: { id, status: EventStatus.PUBLISHED, visibleOnMobile: true },
       relations: { coverages: true },
     });
     if (!event) throw new NotFoundException('Published event was not found');
@@ -123,6 +124,8 @@ export class EventsService {
       registrationUrl: dto.registrationUrl ?? null,
       additionalInfo: dto.additionalInfo ?? null,
       status: EventStatus.DRAFT,
+      visibleOnWebsite: dto.visibleOnWebsite ?? true,
+      visibleOnMobile: dto.visibleOnMobile ?? true,
       createdBy,
     });
     this.validateDateRange(event.startAt, event.endAt);
@@ -135,6 +138,8 @@ export class EventsService {
     if (event.status === EventStatus.ARCHIVED) {
       throw new BadRequestException('Archived events cannot be edited');
     }
+    if (dto.visibleOnWebsite !== undefined) event.visibleOnWebsite = dto.visibleOnWebsite;
+    if (dto.visibleOnMobile !== undefined) event.visibleOnMobile = dto.visibleOnMobile;
     if (dto.title !== undefined) event.title = { ...event.title, ...dto.title };
     if (dto.description !== undefined) event.description = dto.description;
     if (dto.shortDescription !== undefined) event.shortDescription = dto.shortDescription;

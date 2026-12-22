@@ -114,9 +114,9 @@ export class UsersService {
 
   private async ensureUserPreferences(userId: string) {
     await this.preferencesRepository.query(
-      `INSERT INTO "user_preferences" ("user_id")
-       VALUES ($1)
-       ON CONFLICT ("user_id") DO NOTHING`,
+      `INSERT INTO user_preferences (user_id)
+       VALUES (?)
+       ON DUPLICATE KEY UPDATE user_id=VALUES(user_id)`,
       [userId],
     );
 

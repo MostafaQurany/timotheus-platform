@@ -39,18 +39,18 @@ export class UserEntity {
   })
   status: AccountStatus;
 
-  @Column({ name: 'email_verified_at', type: 'timestamp with time zone', nullable: true })
+  @Column({ name: 'email_verified_at', type: 'datetime', precision: 6, nullable: true })
   emailVerifiedAt: Date | null;
 
-  @Column({ name: 'avatar_url', type: 'text', nullable: true })
+  @Column({ name: 'avatar_url', type: 'longtext', nullable: true })
   avatarUrl: string | null;
 
   @OneToMany(() => SessionEntity, (session) => session.user)
   sessions: SessionEntity[];
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamp with time zone' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 6 })
   updatedAt: Date;
 }

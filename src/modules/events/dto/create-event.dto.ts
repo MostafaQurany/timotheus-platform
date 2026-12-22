@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsObject,
+  IsBoolean,
   IsOptional,
   IsString,
   IsUrl,
@@ -12,6 +13,14 @@ import {
 import { LocalizedContentDto } from './localized-content.dto';
 
 export class CreateEventDto {
+  @IsOptional()
+  @IsBoolean()
+  visibleOnWebsite?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  visibleOnMobile?: boolean;
+
   @IsOptional()
   @IsObject()
   @ValidateNested()
