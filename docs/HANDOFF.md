@@ -6,7 +6,7 @@
 - اتحوّل المشروع من PostgreSQL لـ MySQL عشان يشتغل على خطة Hostinger العادية.
 - اتشالت بقايا PostgreSQL، واتجرّب المشروع بنجاح على MariaDB 11.4 و10.11 وMySQL 8.
 - **الخطوة الجاية:** الرفع على Hostinger (الخطة Business، وبتدعم Node.js).
-- **محتاجين من صاحب المشروع:** ملفات بيانات الأكاديمية القديمة (`.data`)، وناخد نسخة منها قبل أي Redeploy للموقع الحالي.
+- بيانات الأكاديمية القديمة (`.data`) اتاخد منها نسخة احتياطية، واستيرادها اتجرّب محليًا بنجاح.
 
 ---
 
@@ -71,13 +71,13 @@ timotheus_backend/ (this repo)
 
 ### Not done / unverified
 1. Nothing has been deployed to Hostinger yet.
-2. The importer has only been run on synthetic data.
+2. The importer has been run on the real old-site export **locally only** (2026-12-22): content, 3 messages, 2 events and 11 embedded images/videos. The old site has no `users.json`, so there are no accounts to migrate. Neither legacy event has a full date, so both are imported without `start_at`.
 3. Real SMTP delivery, live domains, and the Flutter app against this API have not been tested.
 4. The number of websites the Business plan allows was not confirmed. Three apps are needed (Hostinger limits apps by the plan's website count).
 
 ## 4. Remaining plan
 
-1. **Back up the old Academy site first.** Hostinger overwrites `hbuilds/` and `public_html/` on every deployment, so copy its `.data` folder, if it is there, before any redeploy of that site.
+1. The old Academy site was backed up on 2026-12-22, on the server in `~/timotheus-data/legacy-backup-2026-12-22` and on the owner's machine outside Git. Its live data sits inside `hbuilds/`, so **every redeploy starts from another copy of `.data`**. Take a fresh copy just before cutover.
 2. Deploy to staging subdomains by following `infra/HOSTINGER.md`: API first, then dashboard, then Academy.
 3. Create the administrator (`infra/HOSTINGER.md` §3), then import the reviewed `.data` export (§4).
 4. Run the live checks in `infra/HOSTINGER.md` §5, then switch the public domain.
@@ -86,7 +86,7 @@ To repeat the local verification, see `.github/workflows/ci.yml` for the full se
 
 ## 5. Open items that need the owner
 - ~~Hostinger plan~~: confirmed as **Business Web Hosting**, which supports Node.js web apps.
-- The **legacy Academy `.data` export** (`content.json`, `users.json`, `messages.json`, `uploads/`). It isn't available yet. The importer ships tested on synthetic data, and the owner runs it after deploy (see `infra/HOSTINGER.md` §4).
+- The legacy Academy `.data` export is now available. Uploads are embedded in `content.json` as base64 (40 MB); the importer extracts them to stored files.
 - Real secrets (JWT secret, SMTP, DB credentials) are set only in hPanel and never committed. **Rotate any credentials that were in the old `.env`**, which existed in earlier git history.
 
 ## 6. Running locally on a new machine

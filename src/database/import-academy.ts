@@ -1,7 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { lstat, readFile, readdir } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
+import { ConfigService } from '@nestjs/config';
 import { AppDataSource } from './data-source';
+import { extractEmbeddedMedia } from './legacy-embedded-media';
+import { EventsMediaStorageService } from '../modules/events/services/events-media-storage.service';
 import { withMysqlLock } from './mysql-lock';
 import { UserEntity } from '../modules/users/entities/user.entity';
 import { UserPreferencesEntity } from '../modules/users/entities/user-preferences.entity';
@@ -117,16 +120,33 @@ async function main() {
     throw new Error('Usage: npm run academy:import -- /path/to/.data [--apply]');
   }
   const data = await inspectExport(resolve(directoryArg));
+  const extension: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
+  const apiUrl = (process.env.PUBLIC_API_URL ?? '').replace(/\/+$/, '');
+  const embedded = extractEmbeddedMedia(data.content, media => {
+    if (!extension[media.mimetype]) throw new Error(`Unsupported embedded media type: ${media.mimetype}`);
+    return `${apiUrl}/api/v1/academy/website/files/${media.id}.${extension[media.mimetype]}`;
+  });
+  data.content = embedded.content;
   console.log(JSON.stringify({
     mode: args.includes('--apply') ? 'import' : 'validation only',
     content: Boolean(data.content), users: data.users.length, messages: data.messages.length,
     legacyAdmin: Boolean(data.admin), media: data.media.length,
     mediaBytes: data.media.reduce((sum, entry) => sum + entry.bytes, 0),
+    embeddedMedia: embedded.media.length,
+    embeddedMediaBytes: embedded.media.reduce((sum, entry) => sum + entry.buffer.length, 0),
   }, null, 2));
   if (!args.includes('--apply')) return;
+  if (embedded.media.length && (!apiUrl || !process.env.EVENTS_UPLOADS_DIR)) {
+    throw new Error('Set PUBLIC_API_URL and EVENTS_UPLOADS_DIR to the API values before importing embedded media.');
+  }
   await AppDataSource.initialize();
   try {
     await withMysqlLock(AppDataSource, 'academy-import', async manager => {
+      const storage = new EventsMediaStorageService(new ConfigService());
+      for (const media of embedded.media) {
+        const { filename } = await storage.save(media, EventsMediaStorageService.coverageTypeForMime(media.mimetype), media.id);
+        await manager.query('INSERT INTO academy_website_files(filename) VALUES (?) ON DUPLICATE KEY UPDATE filename=VALUES(filename)', [filename]);
+      }
       if (data.content) {
         await manager.query(`INSERT INTO academy_site_content (id, draft, published, published_at)
           VALUES (1, ?, ?, NOW()) ON DUPLICATE KEY UPDATE draft=IF(site_seed,VALUES(draft),draft), published=IF(site_seed,VALUES(published),published), published_at=IF(site_seed,VALUES(published_at),published_at), site_seed=false`, [JSON.stringify(data.content), JSON.stringify(data.content)]);

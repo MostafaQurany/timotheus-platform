@@ -61,7 +61,7 @@ node --env-file=/home/<account>/timotheus-data/private.env dist/database/import-
 node --env-file=/home/<account>/timotheus-data/private.env dist/database/import-academy.js /home/<account>/timotheus-data/legacy/.data --apply
 ```
 
-The first invocation validates the export. Run the second after reviewing it. Legacy email collisions are flagged for administrator review. Legacy accounts retain login compatibility and upgrade their password hashing after successful login. Check the imported content and assets against the export. Keep actual export and database data private.
+Images and videos embedded in `content.json` are extracted to `EVENTS_UPLOADS_DIR` and linked through `PUBLIC_API_URL`, so the env file must contain both with the API's final values, along with `UPLOADS_DIR` and `ACADEMY_PUBLIC_URL`. The first invocation validates the export. Run the second after reviewing it. Legacy email collisions are flagged for administrator review. Legacy accounts retain login compatibility and upgrade their password hashing after successful login. Check the imported content and assets against the export. Keep actual export and database data private.
 
 ## 5. Validate the live setup before cutover
 

@@ -49,7 +49,8 @@ export class EventsMediaStorageService {
     throw new BadRequestException('Only JPEG, PNG, WebP, MP4, MOV, and WebM files are allowed');
   }
 
-  async save(file: UploadedEventFile, mediaType: EventCoverageMediaType | 'cover') {
+  /** Pass a content-derived `stableId` to make repeated saves of the same bytes a no-op. */
+  async save(file: UploadedEventFile, mediaType: EventCoverageMediaType | 'cover', stableId?: string) {
     const extension =
       mediaType === 'cover'
         ? IMAGE_TYPES[file.mimetype]
@@ -72,10 +73,11 @@ export class EventsMediaStorageService {
       );
     }
 
-    const filename = `${randomUUID()}${extension}`;
+    const filename = `${stableId ?? randomUUID()}${extension}`;
     const directory = this.getStorageDirectory();
     await mkdir(directory, { recursive: true });
-    await writeFile(resolve(directory, filename), file.buffer, { flag: 'wx' });
+    // A stable name may already exist; rewriting also repairs a file left by an interrupted import.
+    await writeFile(resolve(directory, filename), file.buffer, { flag: stableId ? 'w' : 'wx' });
 
     return {
       filename,
