@@ -4,8 +4,9 @@
 - المشروع ده بقى مشروع واحد: الـ Backend (NestJS) في الجذر، والداشبورد في `dashboard/`، وموقع الأكاديمية في `academy-web/`.
 - قاعدة بيانات واحدة (MySQL/MariaDB) وBackend واحد للتلاتة، ومعاهم تطبيق Flutter.
 - اتحوّل المشروع من PostgreSQL لـ MySQL عشان يشتغل على خطة Hostinger العادية.
-- **الخطوة الجاية:** نشيل بقايا PostgreSQL، ونختبر على MariaDB حقيقية في Docker، ونشغّل اختبارات E2E، وبعدها نجهّز الرفع على Hostinger.
-- **محتاجين من صاحب المشروع:** صورة لخطة Hostinger (لازم تكون Business أو Cloud عشان Node.js يشتغل)، وملفات بيانات الأكاديمية القديمة (`.data`).
+- اتشالت بقايا PostgreSQL، واتجرّب المشروع بنجاح على MariaDB 11.4 و10.11 وMySQL 8.
+- **الخطوة الجاية:** الرفع على Hostinger (الخطة Business، وبتدعم Node.js).
+- **محتاجين من صاحب المشروع:** ملفات بيانات الأكاديمية القديمة (`.data`)، وناخد نسخة منها قبل أي Redeploy للموقع الحالي.
 
 ---
 
@@ -59,54 +60,32 @@ timotheus_backend/ (this repo)
   - The raw SQL is already MySQL-style (`?` params, `UUID()`, `ON DUPLICATE KEY`, `JSON_OBJECT`). JSON values that arrive as strings get `JSON.parse`d, which covers MariaDB.
 - Other pieces in place: a health module (`/health/ready`), a super-admin bootstrap (`src/database/create-super-admin.ts`), a recovery-email service, and legacy Academy PBKDF2 password compatibility (hashes are upgraded on login).
 - Hostinger guide `infra/HOSTINGER.md` and env template `infra/hostinger.backend.env.example`.
-- `npx tsc --noEmit` is clean. `npx jest` passes **14 suites / 46 tests**. Both frontends built successfully in an earlier session.
+- PostgreSQL leftovers are gone: the old migrations, `pg`, and the transfer-tool docs.
+- Verified on 2026-12-22 from empty databases on **MariaDB 11.4, MariaDB 10.11 and MySQL 8.0**: baseline migration, no-op restart, `admin:create`, `test:import`, `test:integration`, `/health/ready`, plus an ad-hoc probe of the modules the integration test skips. `test:browser` passed on MariaDB 11.4. The API also passed `test:integration` on Node 22.
+- `npx tsc --noEmit` is clean, `npx jest` passes **15 suites / 48 tests**, dashboard tests pass (17), and all three apps build.
+- Bugs found and fixed during that run:
+  - DB-side timestamps (`NOW()`, `CURRENT_TIMESTAMP`) used the server's time zone while Node read them as UTC. Every pooled connection is now pinned to UTC in `src/database/database-options.ts`.
+  - `DATE` columns (prayer meeting dates) moved back a day when Node ran west of UTC. They are now read as strings.
+  - `GET /api/v1/admin/ai/whatsapp/status` always returned 500 (`findOne` without `where`).
+- `TIMOTHEUS_ADMIN_BOOTSTRAP` was documented but never implemented. The docs now use the `create-super-admin` command.
 
-### Not done / unverified (the next agent starts here)
-1. **The schema and queries have never run on a real MariaDB.** Hostinger uses MariaDB, not MySQL 8.
-2. Postgres leftovers:
-   - `src/database/migrations/` holds the old Postgres migrations. They're dead but still get compiled into `dist`.
-   - `pg` is still a dependency in `package.json`.
-   - `scripts/test-academy-import.mjs` still uses `pg.Client`.
-   - The header comment in `scripts/test-academy-e2e.mjs` still says PostgreSQL.
-   - `infra/HOSTINGER.md` §4 and `README.md` refer to `npm run database:transfer` and `SOURCE_POSTGRES_*`. **That tool doesn't exist and isn't needed** (empty DB). Remove those sections.
-3. The integration, import, and browser test scripts haven't been run against MySQL/MariaDB.
-4. The Hostinger plan type isn't confirmed yet.
+### Not done / unverified
+1. Nothing has been deployed to Hostinger yet.
+2. The importer has only been run on synthetic data.
+3. Real SMTP delivery, live domains, and the Flutter app against this API have not been tested.
+4. The number of websites the Business plan allows was not confirmed. Three apps are needed (Hostinger limits apps by the plan's website count).
 
 ## 4. Remaining plan
 
-1. **Remove the Postgres leftovers** listed above:
-   - Delete `src/database/migrations/`.
-   - Remove `pg` and any `@types/pg`, then run `npm install` to refresh the lockfile.
-   - Port `test-academy-import.mjs` to `mysql2/promise`.
-   - Fix the docs.
-2. **Test on real MariaDB.** Run it in Docker (`mariadb:11.4`, and `10.11` if possible) with throwaway credentials:
-   ```sh
-   docker run --rm -d --name tma-mariadb -p 3307:3306 \
-     -e MARIADB_ROOT_PASSWORD=devroot -e MARIADB_DATABASE=timotheus_db mariadb:11.4
-   ```
-   Then `npm run build`, and start the API with `DB_PORT=3307 DB_PASSWORD=devroot DB_MIGRATE_ON_START=true`. Restart once to confirm migrations are idempotent. Watch for:
-   - JSON `DEFAULT ('...')` and `longtext DEFAULT ('')` expression defaults.
-   - Index length limits on utf8mb4.
-   - CHECK constraints.
-   - JSON columns and `JSON_OBJECT` results coming back as **strings** on MariaDB. Check the parse helpers in both Academy controllers and the TypeORM json columns in the events, programs and open-heavens modules.
+1. **Back up the old Academy site first.** Hostinger overwrites `hbuilds/` and `public_html/` on every deployment, so copy its `.data` folder, if it is there, before any redeploy of that site.
+2. Deploy to staging subdomains by following `infra/HOSTINGER.md`: API first, then dashboard, then Academy.
+3. Create the administrator (`infra/HOSTINGER.md` §3), then import the reviewed `.data` export (§4).
+4. Run the live checks in `infra/HOSTINGER.md` §5, then switch the public domain.
 
-   Every fix must stay compatible with MySQL 8 as well.
-3. **End-to-end checks against that database:**
-   - `npm run admin:create` with synthetic credentials.
-   - `npm run test:integration`
-   - `npm run test:import` (synthetic `.data`)
-   - `npm run test:browser`
-   - `npm run build:dashboard`
-   - `npm run build:academy`
-   - `GET /health/ready`
-4. **Deploy readiness:**
-   - Re-check `infra/HOSTINGER.md` and the env template against the env vars actually read in `src/main.ts` and `src/app.module.ts`.
-   - Confirm the plan supports **3 Node.js/web apps**: API (NestJS, root, `dist/main.js`), dashboard (Vite static, `dashboard/dist`), and Academy (Next.js, `academy-web`).
-   - If the plan is Premium or Single (no Node.js), report that to the owner with the options: upgrade to Business or Cloud, or use a VPS.
-5. Run the verification again, then commit.
+To repeat the local verification, see `.github/workflows/ci.yml` for the full sequence and environment.
 
 ## 5. Open items that need the owner
-- A screenshot or name of the **Hostinger plan**. Node.js web apps are only available on **Business / Cloud**.
+- ~~Hostinger plan~~: confirmed as **Business Web Hosting**, which supports Node.js web apps.
 - The **legacy Academy `.data` export** (`content.json`, `users.json`, `messages.json`, `uploads/`). It isn't available yet. The importer ships tested on synthetic data, and the owner runs it after deploy (see `infra/HOSTINGER.md` §4).
 - Real secrets (JWT secret, SMTP, DB credentials) are set only in hPanel and never committed. **Rotate any credentials that were in the old `.env`**, which existed in earlier git history.
 

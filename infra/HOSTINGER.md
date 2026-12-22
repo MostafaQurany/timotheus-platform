@@ -1,6 +1,6 @@
 # Deploy Timotheus on Hostinger Web or Cloud hosting
 
-This deployment uses three sites in one Hostinger hosting plan and one MariaDB database. The API is the single service that connects to the database. Both browser applications and the existing Flutter app use that API. You do not need Docker, a VPS, a separate PostgreSQL database, or root privileges.
+This deployment uses three sites in one Hostinger hosting plan and one MariaDB database. The API is the single service that connects to the database. Both browser applications and the existing Flutter app use that API. You do not need Docker, a VPS, or root privileges.
 
 ## 1. Prepare your hosting account
 
@@ -40,9 +40,7 @@ The API database credentials belong exclusively to the API deployment. Rebuild t
 
 ## 3. Initialize an administrator
 
-If this is a fresh installation, set `TIMOTHEUS_ADMIN_BOOTSTRAP=true` and the three private variables `TIMOTHEUS_ADMIN_EMAIL`, `TIMOTHEUS_ADMIN_NAME`, and `TIMOTHEUS_ADMIN_PASSWORD` (at least 12 characters) in the backend hPanel environment. Redeploy and verify the administrator can sign in. Remove the bootstrap variables from hPanel after success and redeploy. If transferring an existing Timotheus database, transfer those accounts and roles before creating any new administrator.
-
-You can also initialize the first administrator through the compiled CLI after migrations have finished.
+The first administrator is created once, from the command line, after the API has started and applied its migrations. The API itself never creates an administrator from environment variables.
 
 Open the deployed API's working directory in SSH/File Manager terminal, normally `/home/<account>/domains/<api-domain>/hbuilds/current/nodejs`. Use the Node.js version of the deployed app. If hPanel application environment variables are unavailable in the terminal, create a private env file outside web roots, set its permissions to `600`, and use Node's `--env-file` option:
 
@@ -50,22 +48,11 @@ Open the deployed API's working directory in SSH/File Manager terminal, normally
 node --env-file=/home/<account>/timotheus-data/private.env dist/database/create-super-admin.js
 ```
 
-Use the same DB settings as the API. Remove the one-time bootstrap credentials from the private file after success. Existing installations should keep their migrated admin accounts and roles.
+The private env file needs the same `DB_*` settings as the API plus `TIMOTHEUS_ADMIN_EMAIL`, `TIMOTHEUS_ADMIN_NAME`, and `TIMOTHEUS_ADMIN_PASSWORD` (at least 12 characters). The command refuses to run if a super administrator already exists. Verify the administrator can sign in, then remove the three `TIMOTHEUS_ADMIN_*` values from the file. Do not add them to the API's hPanel environment.
 
 ## 4. Import previous content and accounts
 
-Keep the old Academy `.data` export and existing Timotheus database and media backups until the migration has been reviewed. A PostgreSQL dump requires the cross-database transfer utility. If you already have PostgreSQL Timotheus records, first initialize a separate, fresh MySQL/MariaDB target with the project's migrations. Do not create users or import Academy data until the existing Timotheus records have been transferred.
-
-Run the transfer from a trusted workstation or temporary migration host with access to both databases. Set the source connection via `SOURCE_POSTGRES_*` and the destination connection via the normal `DB_*` variables in a private environment. If the source is a dump, first restore it into a temporary PostgreSQL database. If connecting remotely to Hostinger, enable the migration machine's IP in the database's External connections settings in hPanel and use the displayed hostname (remove the IP authorization after the transfer).
-
-```sh
-npm ci
-npm run migration:run
-npm run database:transfer
-npm run database:transfer -- --apply
-```
-
-The first transfer is a dry-run. Review its table/record summary, then apply to the empty migrated target. Check the transferred record counts and preserve the source media files in the corresponding new private storage directories. Repeat on your final production target during cutover using a fresh source snapshot. [Hostinger remote MySQL access](https://www.hostinger.com/support/1583546-how-to-set-up-remote-mysql-access-in-hostinger/).
+The installation starts with an empty Timotheus database. The only data to import is the old Academy `.data` export (`content.json`, `users.json`, `messages.json`, `uploads/`). Create the administrator first (section 3), because imported events need an owner. Keep the original export until the import has been reviewed.
 
 Upload the legacy Academy data folder to your private account storage, outside both public web roots and deployment directories. Run these commands from the deployed API working directory using the same API env file:
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
-// Run against an isolated disposable PostgreSQL/API stack. Never use production credentials.
+// Run against an isolated disposable MySQL/MariaDB and API stack. Never use production credentials.
 const origin = new URL(process.env.TEST_API_ORIGIN ?? 'http://127.0.0.1:3000');
 if (!['127.0.0.1','localhost','::1'].includes(origin.hostname) || process.env.TIMOTHEUS_E2E_DISPOSABLE_DB !== 'true') throw new Error('Use a loopback API connected to a disposable database and set TIMOTHEUS_E2E_DISPOSABLE_DB=true.');
 const email=process.env.TEST_ADMIN_EMAIL, password=process.env.TEST_ADMIN_PASSWORD;

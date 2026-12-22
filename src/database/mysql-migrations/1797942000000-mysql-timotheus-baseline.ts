@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 import { academyDefaultContent } from '../seeds/academy-default-content';
 
-/** Initial native MySQL / MariaDB schema. PostgreSQL migrations remain available as historical source. */
+/** Initial native MySQL / MariaDB schema. */
 export class MysqlTimotheusBaseline1797942000000 implements MigrationInterface {
   transaction = false;
 

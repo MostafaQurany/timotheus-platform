@@ -16,7 +16,7 @@ Introduce the academy's biblical education, training and mission, let visitors e
 
 ## Capabilities and Constraints
 
-The existing NestJS backend and PostgreSQL database are shared by the web, admin dashboard and separately maintained Flutter app. Preserve articles, devotionals, events, prayer requests, contacts, donations, media and translations. Published learning content is discoverable publicly; approved students can access published lessons. Existing data is migrated with account collision review.
+The existing NestJS backend and MySQL/MariaDB database are shared by the web, admin dashboard and separately maintained Flutter app. Preserve articles, devotionals, events, prayer requests, contacts, donations, media and translations. Published learning content is discoverable publicly; approved students can access published lessons. Existing data is migrated with account collision review.
 
 ## Brand Commitments
 

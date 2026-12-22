@@ -187,7 +187,7 @@ The command rejects an existing super administrator or a conflicting email. Exis
 
 ### Production data import and cutover
 
-Run the dry-run against the reviewed private export first. On staging, use the same container image, restore a compatible MySQL / MariaDB backup if available, and run the compiled migrations before applying the import. If you have existing PostgreSQL Timotheus records, use the [database transfer procedure](infra/HOSTINGER.md#4-import-previous-content-and-accounts) before importing the Academy snapshot. The following commands assume the export resides in `/absolute/path/to/.data` on the deployment host:
+Run the dry-run against the reviewed private export first. On staging, use the same container image, restore a compatible MySQL / MariaDB backup if available, and run the compiled migrations before applying the import. The following commands assume the export resides in `/absolute/path/to/.data` on the deployment host:
 
 ```sh
 docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.production.yml run --rm -v /absolute/path/to/.data:/legacy:ro api npm run academy:import:prod -- /legacy

@@ -136,9 +136,11 @@ export class AiWhatsappService {
     const configuration = await this.configurationRepository.findOne({
       where: { id: 'default' },
     });
-    const lastEvent = await this.eventRepository.findOne({
+    // findOne() rejects calls without a where clause, so take the first ordered row.
+    const [lastEvent] = await this.eventRepository.find({
       order: { receivedAt: 'DESC' },
       select: { id:true,eventType:true,status:true,errorCode:true,receivedAt:true },
+      take: 1,
     });
     const [received, processed, failed] = await Promise.all([
       this.eventRepository.count(),
