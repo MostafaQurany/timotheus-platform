@@ -1,22 +1,44 @@
 # Timotheus Platform — Handoff (2026-12-23)
 
 ## ملخص بالعربي
-- المشروع ده بقى مشروع واحد: الـ Backend (NestJS) في الجذر، والداشبورد في `dashboard/`، وموقع الأكاديمية في `academy-web/`.
-- قاعدة بيانات واحدة (MySQL/MariaDB) وBackend واحد للتلاتة، ومعاهم تطبيق Flutter.
-- اتحوّل المشروع من PostgreSQL لـ MySQL عشان يشتغل على خطة Hostinger العادية.
-- اتشالت بقايا PostgreSQL، واتجرّب المشروع بنجاح على MariaDB 11.4 و10.11 وMySQL 8.
-- التلاتة بيترفعوا كتطبيق واحد على `tma-academy.eu`: الأكاديمية على `/`، والداشبورد على `/dashboard`، والـ API على `/api/v1`.
-- **الخطوة الجاية:** تجربة ملف الـ ZIP على عنوان مؤقت في Hostinger.
-- بيانات الأكاديمية القديمة (`.data`) اتاخد منها نسخة احتياطية، واستيرادها اتجرّب محليًا بنجاح.
+- المشروع كله في مكان واحد: الـ API (NestJS) في الجذر، والداشبورد في `dashboard/`، وموقع الأكاديمية في `academy-web/`. تطبيق Flutter في مشروع منفصل.
+- **شغال على الإنترنت** على `https://tma-academy.eu` كتطبيق Node واحد: الموقع على `/`، والداشبورد على `/dashboard`، والـ API على `/api/v1`.
+- صور الموقع ومعظم نصوصه بتتعدل من الداشبورد، والتغيير بيظهر للزوار بعد **نشر على الموقع**.
+- **الرفع على GitHub مابيحدّثش الموقع.** لازم تبني ملف ZIP وترفعه من hPanel (القسم 5).
+- **الفاضل:** القسم 4. **التشغيل على جهازك:** القسم 6.
 
 ---
+
+## 0. Start here
+
+1. Ask Mostafa for the access you need (table below). None of it is in this repository.
+2. Run the project locally (section 6).
+3. Read the decisions (section 2), then pick up the remaining work (section 4).
+
+| Access | Needed for |
+|---|---|
+| Collaborator on the private GitHub repository | Code and CI |
+| hPanel access to `tma-academy.eu` | Uploading releases, environment variables, database |
+| SSH to the hosting account, with your own key | Reading server logs, running the admin and import commands |
+| Your own dashboard account | Editing content on the live site |
+| The Flutter repository | Mobile app work |
+
+The hosting account belongs to someone else and **also hosts other websites**. Touch only the `tma-academy.eu` folder and `~/timotheus-data`.
+
+Working rules agreed with Mostafa:
+- Never commit secrets or `.env` files, and never test with production credentials.
+- Ask before changing the decisions in section 2.
+- Show test or build output before saying something works.
+- Keep the SQL compatible with both MariaDB and MySQL 8.
+- Test the importer with synthetic data. The real export holds personal data and stays outside Git.
+- Update sections 3 and 4 of this file when a milestone is finished.
 
 ## 1. Goal / spec
 
 One monorepo, one shared API, one shared database:
 
 ```
-timotheus_backend/ (this repo)
+timotheus-platform/ (this repo)
 ├── src/           NestJS API (shared by all clients)
 ├── dashboard/     Vite + React admin dashboard (imported from friends-of-timothy-admin)
 ├── academy-web/   Next.js public Academy website (imported from temo-accmey-m, redesigned)
@@ -51,7 +73,96 @@ timotheus_backend/ (this repo)
 
 ## 3. Current state
 
-### Done
+### What works
+- Live on `https://tma-academy.eu` since 2026-12-23, running the code of commit `cb48552`. The commits after it change only tests, CI and documentation.
+- The old Academy content, 3 messages and 2 events are imported. The old site had no user accounts.
+- **Website:** Arabic, English and German; articles, devotionals, events, programs, contact, prayer requests and donation proofs; registration and application to the Academy.
+- **Dashboard:** users, admissions, students, courses and lessons, events, LightHouse links, Open Heavens, the AI assistant screens, the website editor and the inbox. It opens in Arabic.
+- CI passes on `main`: unit tests, builds, import, 64 API checks, browser flows, the website editor and the Docker images.
+
+### Not finished or not verified
+1. **Editing and publishing on the live dashboard have not been tried.** They pass locally. The live check covered pages, media, the running version, access control and server logs from outside.
+2. **SMTP is not configured or tested**, so password recovery by email does not work yet.
+3. **Registration on the live site** and **the Flutter app against this API** have not been tested.
+4. The two old events were imported without a start date, because the old site had no full date for them.
+5. AI answers and WhatsApp are not connected to a provider. They are off by default.
+6. Form labels, error messages and the page layout of the website are in the code, not in the dashboard.
+
+## 4. Remaining plan
+
+1. On the live dashboard, open Academy management → Website & inbox → Top of the home page, choose "show the whole picture", publish, and check the home page.
+2. Confirm with Mostafa that `JWT_ACCESS_SECRET` was rotated in hPanel after launch. If not, rotate it and restart the application. Everyone has to sign in again.
+3. Set the SMTP variables in hPanel, then test password recovery and registration on the live site.
+4. Set the dates of the two old events on the Events page.
+5. Point the Flutter app to `https://tma-academy.eu/api/v1` and test sign-in, admission, courses and lessons.
+
+## 5. Releasing to the live site
+
+**Pushing to GitHub does not update the site.** To release:
+
+```sh
+npm ci && npm run install:frontends
+npm run release -- temo-accmey     # writes release/timotheus-hostinger.zip
+```
+
+Upload the ZIP under Deployments for `tma-academy.eu` in hPanel and keep the existing settings and variables. The folder name `temo-accmey` must match the fixed root directory in hPanel. Content, uploads and the database stay; new migrations run on startup. Then check `/health/ready`, the three languages and `/dashboard`. Setup details are in `infra/HOSTINGER.md`.
+
+Things that are easy to break:
+- Hostinger publishes only `dist/`, `package.json` and `node_modules/`, and starts `dist/main.js`. Importing code from outside `src/` into the API moves the build output to `dist/src/` and the site stops starting.
+- The host refuses loopback connections, so the website calls the API in memory through `globalThis.timotheusFetch` (`src/website/website.ts`, `academy-web/app/api/_shared/timotheus.ts`). Do not replace it with an HTTP call to localhost.
+- Uploads live in `~/timotheus-data`, outside the deployment folders, which every release replaces.
+- Hostinger shows automated browsers a bot check. Look at the live pages in a normal browser.
+
+Logs are in `hbuilds/current/nodejs/console.log` and `stderr.log` inside the domain folder. "lsnode: no request in 300 seconds, exit" is the host putting an idle application to sleep, not a crash.
+
+Backups of the old site: on the server in `~/timotheus-data/legacy-backup-2026-12-22` and `legacy-before-cutover-2026-12-23`, and on Mostafa's machine.
+
+## 6. Running locally
+
+You need Node 22, Docker, and free ports 3000, 3001, 3306 and 5173.
+
+```sh
+git clone https://github.com/MostafaQurany/timotheus-platform.git
+cd timotheus-platform
+npm ci && npm run install:frontends
+cp .env.example .env
+cp dashboard/.env.example dashboard/.env
+cp academy-web/.env.example academy-web/.env
+```
+
+In `.env`, set `DB_PASSWORD` and `JWT_ACCESS_SECRET` (at least 32 characters) to local throwaway values. Then:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.development.yml up -d --wait db
+npm run migration:run
+TIMOTHEUS_ADMIN_EMAIL=admin@example.invalid TIMOTHEUS_ADMIN_NAME="Local Admin" TIMOTHEUS_ADMIN_PASSWORD="choose-12-or-more" npm run admin:create
+```
+
+Run each of these in its own terminal:
+
+```sh
+npm run start:dev        # API: http://localhost:3000 (Swagger at /api/docs)
+npm run dev:dashboard    # Dashboard: http://localhost:5173
+npm run dev:academy      # Website: http://localhost:3001
+```
+
+Fast checks: `npx jest`, `npm --prefix dashboard test` and `npx tsc --noEmit`. The full tests (`test:import`, `test:integration`, `test:browser`, `test:editor`) write data, so use a disposable database. `.github/workflows/ci.yml` has their exact order and environment.
+
+## 7. Where things are
+
+| Task | Start in |
+|---|---|
+| Website editor: parts and fields | `dashboard/src/features/academy/website-parts.ts` |
+| Website editor: screen | `dashboard/src/features/academy/pages/website-manager.tsx`, `website-fields.tsx` |
+| Default website pictures and text | `academy-web/src/site-defaults.ts` and `src/database/seeds/academy-default-content.ts` (keep both equal; a unit test checks) |
+| Public website | `academy-web/src/App.tsx`, `academy-web/src/components/` |
+| Website content API, inbox, files | `src/modules/academy/website/academy-website.controller.ts` |
+| Admissions, students, courses, lessons | `src/modules/academy/academy-learning.controller.ts` |
+| One-domain serving | `src/website/website.ts`; design in `docs/superpowers/specs/2026-12-23-single-domain-design.md` |
+| Database changes | Add a migration in `src/database/mysql-migrations/`; no other folder is loaded |
+| Release package | `scripts/build-release.mjs` |
+
+## 8. Technical history
 - The monorepo has been consolidated. `dashboard/` and `academy-web/` are imported.
 - The API uses the `mysql` TypeORM driver (`src/database/database-options.ts`). It uses `utf8mb4` and `timezone: 'Z'`.
 - The MySQL schema is a single baseline migration in `src/database/mysql-migrations/1797942000000-mysql-timotheus-baseline.ts`. `src/database/data-source.ts` loads migrations **only** from that folder.
@@ -76,43 +187,3 @@ timotheus_backend/ (this repo)
 - Website editor (live since 2026-12-23): the dashboard edits the website by page part, with picture previews, direct upload and one Publish button. New content sections `siteImages` and `siteText` hold the pictures and interface copy that used to be fixed in the code; `heroVideo.posterFit` shows the whole main picture. Their defaults live in `academy-web/src/site-defaults.ts` and `src/database/seeds/academy-default-content.ts`, and a unit test keeps them equal. No migration is needed. Form labels, error messages and the page layout remain in code.
 - Fixed in the same release: a sent prayer request showed an error to the visitor; Academy tables overflowed phones; course screens were English-only and hid some failures. The dashboard now opens in Arabic by default.
 - `npm run test:editor` changes every picture and text through the dashboard and checks the public pages; it runs in CI. On the final ZIP (Node 22, MariaDB 11.4, Hostinger stand-in) it passed with `test:import`, `test:integration` (64 checks) and `test:browser`. Unit tests: **18 suites / 76 tests**, dashboard 24.
-
-### Not done / unverified
-1. The live check of the editor release covered pages, media, the build version, access control and server logs from outside. Editing and publishing on the live dashboard have not been tested.
-2. Neither legacy event has a full date, so both were imported without `start_at`. The old site had no accounts to migrate.
-3. Real SMTP delivery, registration on the live site, and the Flutter app against this API have not been tested.
-
-## 4. Remaining plan
-
-1. Configure SMTP, then test password recovery and registration on the live site.
-2. Set the dates of the two legacy events in the dashboard.
-3. Point the Flutter app to `https://tma-academy.eu/api/v1` and test it.
-
-The old site is backed up on the server in `~/timotheus-data/legacy-backup-2026-12-22` and `legacy-before-cutover-2026-12-23`, and on the owner's machine outside Git.
-
-To repeat the local verification, see `.github/workflows/ci.yml` for the full sequence and environment.
-
-## 5. Open items that need the owner
-- ~~Hostinger plan~~: confirmed as **Business Web Hosting**, which supports Node.js web apps.
-- The legacy Academy `.data` export is now available. Uploads are embedded in `content.json` as base64 (40 MB); the importer extracts them to stored files.
-- Real secrets (JWT secret, SMTP, DB credentials) are set only in hPanel and never committed. **Rotate any credentials that were in the old `.env`**, which existed in earlier git history.
-
-## 6. Running locally on a new machine
-
-```sh
-git clone https://github.com/MostafaQurany/timotheus-platform.git
-cd timotheus-platform
-npm ci
-npm run install:frontends
-cp .env.example .env          # then point DB_* at your local MariaDB/MySQL
-# start MariaDB (see the docker command above), then:
-npm run start:dev             # API (runs migrations if DB_MIGRATE_ON_START=true)
-npm run dev:dashboard         # dashboard (set dashboard/.env from dashboard/.env.example)
-npm run dev:academy           # academy site on :3001 (academy-web/.env from its example)
-npx jest                      # unit tests
-```
-
-Other useful scripts: `migration:run`, `admin:create`, `academy:import <path-to-.data> [--apply]`, `test:integration`, `test:import`, `test:browser`.
-
-## 7. Backups
-The original projects are still on the old laptop: `/Volumes/External/projects/temo-accmey-m` (the Academy site) and `/Volumes/External/projects/friends-of-timothy-admin` (the dashboard). Both are already imported into this repo, so nothing else is needed from them.
