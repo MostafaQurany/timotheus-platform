@@ -22,6 +22,7 @@
     "node_modules",
     "dist",
     "dashboard",
-    "academy-web"
+    "academy-web",
+    "release"
   ]
 }

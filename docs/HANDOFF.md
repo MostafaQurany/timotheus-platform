@@ -1,11 +1,12 @@
-# Timotheus Platform — Handoff (2026-12-22)
+# Timotheus Platform — Handoff (2026-12-23)
 
 ## ملخص بالعربي
 - المشروع ده بقى مشروع واحد: الـ Backend (NestJS) في الجذر، والداشبورد في `dashboard/`، وموقع الأكاديمية في `academy-web/`.
 - قاعدة بيانات واحدة (MySQL/MariaDB) وBackend واحد للتلاتة، ومعاهم تطبيق Flutter.
 - اتحوّل المشروع من PostgreSQL لـ MySQL عشان يشتغل على خطة Hostinger العادية.
 - اتشالت بقايا PostgreSQL، واتجرّب المشروع بنجاح على MariaDB 11.4 و10.11 وMySQL 8.
-- **الخطوة الجاية:** الرفع على Hostinger (الخطة Business، وبتدعم Node.js).
+- التلاتة بيترفعوا كتطبيق واحد على `tma-academy.eu`: الأكاديمية على `/`، والداشبورد على `/dashboard`، والـ API على `/api/v1`.
+- **الخطوة الجاية:** تجربة ملف الـ ZIP على عنوان مؤقت في Hostinger.
 - بيانات الأكاديمية القديمة (`.data`) اتاخد منها نسخة احتياطية، واستيرادها اتجرّب محليًا بنجاح.
 
 ---
@@ -45,6 +46,7 @@ timotheus_backend/ (this repo)
 | Legacy Academy data | Migrate all of it (importer: `src/database/import-academy.ts`) |
 | Database engine | **MySQL/MariaDB**, so it runs on the ordinary Hostinger plan (its databases are MariaDB) |
 | Existing Postgres data | **None to migrate**. Start with an empty database, so no Postgres→MySQL transfer tool is needed |
+| Domain | **One domain, no subdomains** (2026-12-23): `tma-academy.eu` with `/`, `/dashboard` and `/api/v1`, as one Node application |
 | Repo layout | Backend stays at the root; frontends live in subfolders; the original projects are kept as backups |
 
 ## 3. Current state
@@ -69,18 +71,20 @@ timotheus_backend/ (this repo)
   - `GET /api/v1/admin/ai/whatsapp/status` always returned 500 (`findOne` without `where`).
 - `TIMOTHEUS_ADMIN_BOOTSTRAP` was documented but never implemented. The docs now use the `create-super-admin` command.
 
+- One-domain release (2026-12-23): `src/website/website.ts` (enabled by `SERVE_WEBSITE=true`) and `npm run release`. Design: `docs/superpowers/specs/2026-12-23-single-domain-design.md`. The extracted ZIP was installed and run on Node 22 with MariaDB 11.4, behind a local stand-in for Hostinger's launcher: `test:import`, `test:integration` (64 checks) and `test:browser` passed on one origin. Unit tests are now **17 suites / 72 tests**.
+
 ### Not done / unverified
 1. Nothing has been deployed to Hostinger yet.
 2. The importer has been run on the real old-site export **locally only** (2026-12-22): content, 3 messages, 2 events and 11 embedded images/videos. The old site has no `users.json`, so there are no accounts to migrate. Neither legacy event has a full date, so both are imported without `start_at`.
 3. Real SMTP delivery, live domains, and the Flutter app against this API have not been tested.
-4. The number of websites the Business plan allows was not confirmed. Three apps are needed (Hostinger limits apps by the plan's website count).
+4. The ZIP has not been tried on Hostinger itself. Confirm there that its deployment keeps the `dashboard/` and `academy-web/` folders beside `dist/`.
 
 ## 4. Remaining plan
 
 1. The old Academy site was backed up on 2026-12-22, on the server in `~/timotheus-data/legacy-backup-2026-12-22` and on the owner's machine outside Git. Its live data sits inside `hbuilds/`, so **every redeploy starts from another copy of `.data`**. Take a fresh copy just before cutover.
-2. Deploy to staging subdomains by following `infra/HOSTINGER.md`: API first, then dashboard, then Academy.
+2. Run `npm run release` and deploy the ZIP to a temporary Hostinger address by following `infra/HOSTINGER.md`.
 3. Create the administrator (`infra/HOSTINGER.md` §3), then import the reviewed `.data` export (§4).
-4. Run the live checks in `infra/HOSTINGER.md` §5, then switch the public domain.
+4. Run the live checks in `infra/HOSTINGER.md` §5, then deploy to `tma-academy.eu`.
 
 To repeat the local verification, see `.github/workflows/ci.yml` for the full sequence and environment.
 

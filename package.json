@@ -26,6 +26,7 @@
     "dev:academy": "npm --prefix academy-web run dev -- --port 3001",
     "build:dashboard": "npm --prefix dashboard run build",
     "build:academy": "npm --prefix academy-web run build",
+    "release": "node scripts/build-release.mjs",
     "install:frontends": "npm --prefix dashboard ci && npm --prefix academy-web ci",
     "academy:import": "ts-node src/database/import-academy.ts",
     "admin:create": "ts-node src/database/create-super-admin.ts",

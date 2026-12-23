@@ -6,6 +6,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { resolve } from 'node:path';
 import { AppModule } from './app.module';
 import { runStartupMigrations } from './database/startup-migrations';
+import { serveWebsite } from './website/website';
 
 async function bootstrap() {
   await runStartupMigrations();
@@ -13,6 +14,11 @@ async function bootstrap() {
     rawBody: true,
   });
   const configService = app.get(ConfigService);
+
+  // One-domain deployment. Mounted before the body parsers so the Academy receives untouched requests.
+  if (configService.get<string>('SERVE_WEBSITE') === 'true') {
+    await serveWebsite(app, resolve(__dirname, '..'));
+  }
 
   // Keep Nest's raw-body capture for signed webhooks while accepting bounded CMS snapshots and donation images.
   app.useBodyParser('json', { limit: '5mb' });
