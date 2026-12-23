@@ -5,3 +5,6 @@ coverage
 .env.*
 .git
 *.log
+# Tests may read files outside this folder, and the image does not need them.
+src/**/*.test.ts
+src/**/*.test.tsx
