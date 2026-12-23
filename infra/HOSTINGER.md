@@ -23,6 +23,8 @@ npm run release
 
 This creates `release/timotheus-hostinger.zip`. It contains compiled code only, with no secrets or data. The server installs the runtime packages and does not compile the applications.
 
+If hPanel shows a fixed **Root directory** from an earlier upload, pack the ZIP inside the same folder name, for example `npm run release -- temo-accmey`.
+
 Try it first as a **new** website on a temporary Hostinger address. Do not select `tma-academy.eu` until cutover. In Websites → Add website → Web App, upload the ZIP and set:
 
 | Setting | Value |
@@ -30,14 +32,14 @@ Try it first as a **new** website on a temporary Hostinger address. Do not selec
 | Framework | NestJS |
 | Node.js | 22 or 24 |
 | Package manager | npm |
-| Root directory | `./` |
+| Root directory | `./`, or the existing fixed folder name (see below) |
 | Build command | `npm run build` |
 | Output directory | `dist` |
-| Entry file | `dist/main.js` |
+| Entry file | `main.js` |
 
 Before deploying, add the variables from [`hostinger.backend.env.example`](hostinger.backend.env.example). `SERVE_WEBSITE=true` is what enables the website and dashboard. During the trial, use the temporary address in `PUBLIC_API_URL`, `ACADEMY_PUBLIC_URL` and `CORS_ORIGINS`. Generate the JWT secret with `openssl rand -hex 32`, keep it stable, and never commit it. Leave `PORT` unset. Migrations run on startup with `DB_MIGRATE_ON_START=true`.
 
-If the site does not start, check that the deployed `hbuilds/current/nodejs` folder contains `dist/`, `dashboard/dist/` and `academy-web/.next/`, then read `console.log` there.
+If the site does not start, check that the deployed `hbuilds/current/nodejs` folder contains `main.js`, `dashboard/` and `academy-web/` (either directly or inside `dist/`), then read `console.log` there.
 
 ## 3. Initialize an administrator
 

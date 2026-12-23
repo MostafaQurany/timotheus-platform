@@ -771,6 +771,20 @@ export const academyDefaultContent = {
   "donationSettings": {
     "title": "ساهم في استمرار الرسالة",
     "intro": "يمكنك دعم تدريب وتأهيل خدام وقادة الكنائس العربية من خلال التحويل البنكي إلى الحساب التالي، ثم إرسال بيانات التحويل في النموذج.",
+    "translations": {
+      "ar": {
+        "title": "ساهم في استمرار الرسالة",
+        "intro": "يمكنك دعم تدريب وتأهيل خدام وقادة الكنائس العربية من خلال التحويل البنكي إلى الحساب التالي، ثم إرسال بيانات التحويل في النموذج."
+      },
+      "en": {
+        "title": "Support the mission",
+        "intro": "Support the training and equipping of servants and church leaders through the bank transfer below, then submit your transfer details."
+      },
+      "de": {
+        "title": "Unterstützen Sie die Mission",
+        "intro": "Unterstützen Sie die Ausbildung und Ausrüstung von Dienern und Gemeindeleitern mit einer Überweisung und senden Sie anschließend die Überweisungsdaten."
+      }
+    },
     "numbers": [
       {
         "label": "Lighthouse Haiger e.V.",
@@ -784,6 +798,7 @@ export const academyDefaultContent = {
     "youtubeUrl": "",
     "mp4Url": "",
     "posterUrl": "/images/hero-journey.jpg",
+    "posterFit": "cover",
     "headline": "رحلة تشكيل... من تلميذ إلى خادم",
     "subtitle": "تعليم • تدريب • إرسالية",
     "appBadgeTitle": "قريباً التطبيق",
@@ -1100,5 +1115,83 @@ export const academyDefaultContent = {
       },
       "image": "/images/devotional-pray.jpg"
     }
-  ]
+  ],
+  "siteImages": {
+    "logoImage": "/logo.png",
+    "partnerImage": "/lighthouse-sponsor.png",
+    "eventsImage": "/images/events-hall.jpg",
+    "openHeavensImage": "/images/hero-journey.jpg",
+    "devotionalImage": "/images/devotional-pray.jpg",
+    "articlesImage": "/images/articles-tomb.jpg",
+    "articlesBannerImage": "/images/articles-tomb.jpg",
+    "contactBannerImage": "/images/contact-desk.jpg"
+  },
+  "siteText": {
+    "ar": {
+      "intro": "تعليم وتكوين كتابي لإعداد من دُعوا لخدمة الكنيسة ورسالتها.",
+      "applyButton": "قدّم طلب الالتحاق",
+      "exploreButton": "استكشف الدورات",
+      "watchButton": "شاهد المقدمة",
+      "courses": "الدورات",
+      "apply": "التسجيل",
+      "donate": "تبرّع",
+      "about": "التعليم والتدريب والإرسالية",
+      "aboutBody": "أكاديمية متخصصة في التعليم والتدريب والتأهيل الكتابي لإعداد قادة وخدام مؤهلين لخدمة الكنيسة والإرسالية في أوروبا والعالم.",
+      "more": "اقرأ المزيد",
+      "resources": "موارد الحياة الروحية",
+      "enrollButton": "قدّم طلب الالتحاق",
+      "brandShort": "TMA",
+      "brandName": "Timotheus Missionsakademie",
+      "motto": "We Train. We Activate. We Send.",
+      "valuesMotto": "soli Deo gloria",
+      "enrollNote": "Lehre · Training · Sendung — نُعِدّ. نُدرّب. نُرسِل.",
+      "footerName": "Timotheus Missionsakademie · Europe",
+      "footerTagline": "LEHRE · TRAINING · SENDUNG",
+      "footerVerse": "2 Timotheus 2:2"
+    },
+    "en": {
+      "intro": "Biblical education and formation for those called to serve the Church and its mission.",
+      "applyButton": "Apply to the Academy",
+      "exploreButton": "Explore courses",
+      "watchButton": "Watch introduction",
+      "courses": "Courses",
+      "apply": "Apply",
+      "donate": "Donate",
+      "about": "Education, training and mission",
+      "aboutBody": "An academy dedicated to biblical education, training and equipping leaders and servants for the Church and its mission in Europe and the world.",
+      "more": "Learn more",
+      "resources": "Resources for spiritual life",
+      "enrollButton": "Apply to join",
+      "brandShort": "TMA",
+      "brandName": "Timotheus Missionsakademie",
+      "motto": "We Train. We Activate. We Send.",
+      "valuesMotto": "soli Deo gloria",
+      "enrollNote": "Lehre · Training · Sendung — نُعِدّ. نُدرّب. نُرسِل.",
+      "footerName": "Timotheus Missionsakademie · Europe",
+      "footerTagline": "LEHRE · TRAINING · SENDUNG",
+      "footerVerse": "2 Timotheus 2:2"
+    },
+    "de": {
+      "intro": "Biblische Bildung und Ausbildung für Menschen, die zum Dienst in Gemeinde und Mission berufen sind.",
+      "applyButton": "Jetzt bewerben",
+      "exploreButton": "Kurse entdecken",
+      "watchButton": "Einführung ansehen",
+      "courses": "Kurse",
+      "apply": "Bewerben",
+      "donate": "Spenden",
+      "about": "Bildung, Training und Mission",
+      "aboutBody": "Eine Akademie für biblische Bildung und Ausbildung von Leitern und Mitarbeitenden für Gemeinde und Mission in Europa und weltweit.",
+      "more": "Mehr erfahren",
+      "resources": "Geistliche Ressourcen",
+      "enrollButton": "Jetzt bewerben",
+      "brandShort": "TMA",
+      "brandName": "Timotheus Missionsakademie",
+      "motto": "We Train. We Activate. We Send.",
+      "valuesMotto": "soli Deo gloria",
+      "enrollNote": "Lehre · Training · Sendung — نُعِدّ. نُدرّب. نُرسِل.",
+      "footerName": "Timotheus Missionsakademie · Europe",
+      "footerTagline": "LEHRE · TRAINING · SENDUNG",
+      "footerVerse": "2 Timotheus 2:2"
+    }
+  }
 };

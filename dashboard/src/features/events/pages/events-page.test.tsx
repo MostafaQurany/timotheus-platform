@@ -86,6 +86,7 @@ function renderPage() {
 describe('EventsPage', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    window.localStorage.setItem('friends-of-timothy-admin-language', 'en')
     vi.resetAllMocks()
     vi.mocked(eventsApi.list).mockImplementation(async (query) => {
       const total = query.status === 'draft' ? 2 : query.type === 'upcoming' ? 3 : 1
@@ -180,7 +181,7 @@ describe('EventsPage', () => {
   })
 
   it('uses German labels and localized event content when German is selected', async () => {
-    window.localStorage.setItem('friends-of-timothy-admin-locale', 'de')
+    window.localStorage.setItem('friends-of-timothy-admin-language', 'de')
     renderPage()
 
     expect(await screen.findByText('Frühjahrsfreizeit')).toBeInTheDocument()

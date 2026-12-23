@@ -21,7 +21,9 @@ export default function OpenHeavensView({
 
   const submitPrayer = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const form = new FormData(event.currentTarget)
+    // React clears currentTarget once the handler waits, so keep the form itself.
+    const element = event.currentTarget
+    const form = new FormData(element)
     setSubmitting(true)
     setStatus('')
 
@@ -42,7 +44,7 @@ export default function OpenHeavensView({
       })
       const data = await response.json()
       if (!response.ok || !data.ok) throw new Error(data.error || 'Prayer request could not be sent.')
-      event.currentTarget.reset()
+      element.reset()
       setStatus(isAr ? 'تم إرسال طلب صلاتك، ونحن نصلي من أجلك.' : isDe ? 'Ihre Gebetsanliegen wurden gesendet. Wir beten für Sie.' : 'Your prayer request was sent. We will pray for you.')
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not send your request.')

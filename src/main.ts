@@ -3,7 +3,8 @@ import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { AppModule } from './app.module';
 import { runStartupMigrations } from './database/startup-migrations';
 import { serveWebsite } from './website/website';
@@ -17,7 +18,9 @@ async function bootstrap() {
 
   // One-domain deployment. Mounted before the body parsers so the Academy receives untouched requests.
   if (configService.get<string>('SERVE_WEBSITE') === 'true') {
-    await serveWebsite(app, resolve(__dirname, '..'));
+    // The release keeps both sites inside dist, because the host may publish only that folder.
+    const released = existsSync(join(__dirname, 'academy-web'));
+    await serveWebsite(app, released ? __dirname : resolve(__dirname, '..'));
   }
 
   // Keep Nest's raw-body capture for signed webhooks while accepting bounded CMS snapshots and donation images.

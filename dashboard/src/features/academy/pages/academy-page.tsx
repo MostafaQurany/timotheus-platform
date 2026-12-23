@@ -73,11 +73,13 @@ export function AcademyPage() {
   })
   const reopen = useMutation({
     mutationFn: (id: string) => academyApi.reopenRequest(id, reviewNotes[id]),
+    onError: () => toast.error(t('failed')),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['academy'] }),
   })
   const studentStatus = useMutation({
     mutationFn: ({ id, status }: { id: string; status: 'active' | 'deactivated' }) =>
       academyApi.changeStudentStatus(id, status),
+    onError: () => toast.error(t('failed')),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['academy'] }),
   })
   const createCourse = useMutation({
@@ -94,6 +96,7 @@ export function AcademyPage() {
           { locale: 'de', title: courseTitleDe.trim() },
         ],
       }),
+    onError: () => toast.error(t('courseFailed')),
     onSuccess: () => {
       toast.success(t('saved'))
       setCourseSlug('')
@@ -103,6 +106,11 @@ export function AcademyPage() {
       void queryClient.invalidateQueries({ queryKey: ['academy', 'courses'] })
     },
   })
+
+  const programTitle = (id: string) => {
+    const program = programs.data?.find(item => item.id === id)
+    return program?.title?.[locale] || program?.title?.en || '—'
+  }
 
   return (
     <div className="page-stack">
@@ -139,11 +147,11 @@ export function AcademyPage() {
       {tab === 'requests' && (
         <Card>
           <div className="filter-bar">
-            <select value={status} onChange={(event) => setStatus(event.target.value)}>
-              <option value="">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
+            <select aria-label={messages.status} value={status} onChange={(event) => setStatus(event.target.value)}>
+              <option value="">{t('allStatuses')}</option>
+              <option value="pending">{t('pending')}</option>
+              <option value="approved">{t('approved')}</option>
+              <option value="rejected">{t('rejected')}</option>
             </select>
           </div>
           {requests.isLoading ? (
@@ -168,25 +176,25 @@ export function AcademyPage() {
                     <tr key={request.id}>
                       <td>{request.applicant?.fullName ?? '—'}</td>
                       <td>{request.applicant?.email ?? '—'}</td>
-                      <td>{request.status}</td>
+                      <td>{t(request.status as 'pending' | 'approved' | 'rejected')}</td>
                       <td>
-                        <input aria-label="Review note" placeholder="Review note" value={reviewNotes[request.id] ?? ''} onChange={event => setReviewNotes(current => ({ ...current, [request.id]: event.target.value }))} />
+                        <input aria-label={t('reviewNote')} placeholder={t('reviewNote')} value={reviewNotes[request.id] ?? ''} onChange={event => setReviewNotes(current => ({ ...current, [request.id]: event.target.value }))} />
                         {request.applicantNote && <p>{request.applicantNote}</p>}
-                        {request.status !== 'pending' && <Button variant="secondary" onClick={() => reopen.mutate(request.id)} disabled={reopen.isPending}>Reopen</Button>}
+                        {request.status !== 'pending' && <Button variant="secondary" onClick={() => reopen.mutate(request.id)} disabled={reopen.isPending}>{t('reopen')}</Button>}
                         {request.status === 'pending' && (
                           <div className="table-actions">
                             <Button
                               onClick={() => approve.mutate(request.id)}
                               disabled={approve.isPending}
                             >
-                              Approve
+                              {t('approve')}
                             </Button>
                             <Button
                               variant="secondary"
                               onClick={() => reject.mutate(request.id)}
                               disabled={reject.isPending}
                             >
-                              Reject
+                              {t('reject')}
                             </Button>
                           </div>
                         )}
@@ -248,7 +256,7 @@ export function AcademyPage() {
                               })
                             }
                           >
-                            {student.status === 'active' ? 'Deactivate' : 'Reactivate'}
+                            {student.status === 'active' ? t('deactivate') : t('reactivate')}
                           </Button>
                         </div>
                       </td>
@@ -268,51 +276,53 @@ export function AcademyPage() {
         <Card>
           <div className="filter-bar">
             <select
+              aria-label={t('program')}
               value={courseProgramId}
               onChange={(event) => {
                 setCourseProgramId(event.target.value)
                 setCourseTrackId('')
               }}
             >
-              <option value="">Select program</option>
+              <option value="">{t('chooseProgram')}</option>
               {programs.data?.map((program) => (
                 <option key={program.id} value={program.id}>
-                  {program.title?.en ?? program.type}
+                  {program.title?.[locale] || program.title?.en || program.type}
                 </option>
               ))}
             </select>
             <select
+              aria-label={t('noTrack')}
               value={courseTrackId}
               onChange={(event) => setCourseTrackId(event.target.value)}
             >
-              <option value="">No track</option>
+              <option value="">{t('noTrack')}</option>
               {tracks.data
                 ?.filter((track) => !courseProgramId || track.programId === courseProgramId)
                 .map((track) => (
                   <option key={track.id} value={track.id}>
-                    {track.title?.en ?? track.slug}
+                    {track.title?.[locale] || track.title?.en || track.slug}
                   </option>
                 ))}
             </select>
             <input
               value={courseSlug}
               onChange={(event) => setCourseSlug(event.target.value)}
-              placeholder="Course slug"
+              aria-label={t('slug')} placeholder={t('slug')}
             />
             <input
               value={courseTitleEn}
               onChange={(event) => setCourseTitleEn(event.target.value)}
-              placeholder="English title"
+              aria-label={`${t('title')} · ${t('en')}`} placeholder={`${t('title')} · ${t('en')}`}
             />
             <input
               value={courseTitleAr}
               onChange={(event) => setCourseTitleAr(event.target.value)}
-              placeholder="Arabic title"
+              aria-label={`${t('title')} · ${t('ar')}`} placeholder={`${t('title')} · ${t('ar')}`}
             />
             <input
               value={courseTitleDe}
               onChange={(event) => setCourseTitleDe(event.target.value)}
-              placeholder="German title"
+              aria-label={`${t('title')} · ${t('de')}`} placeholder={`${t('title')} · ${t('de')}`}
             />
             <Button
               disabled={
@@ -325,7 +335,7 @@ export function AcademyPage() {
               }
               onClick={() => createCourse.mutate()}
             >
-              Create draft
+              {t('createDraft')}
             </Button>
           </div>
           {courses.isLoading ? (
@@ -339,8 +349,8 @@ export function AcademyPage() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Slug</th>
-                    <th>Program</th>
+                    <th>{t('title')}</th>
+                    <th>{t('program')}</th>
                     <th>{messages.status}</th>
                     <th>{messages.actions}</th>
                   </tr>
@@ -348,9 +358,9 @@ export function AcademyPage() {
                 <tbody>
                   {courses.data?.map((course) => (
                     <tr key={course.id}>
-                      <td>{course.slug}</td>
-                      <td>{course.programId}</td>
-                      <td>{course.status}</td>
+                      <td>{course.translations.find(item => item.locale === locale)?.title || course.slug}</td>
+                      <td>{programTitle(course.programId)}</td>
+                      <td>{t(course.status)}</td>
                       <td><Button variant="secondary" onClick={() => setEditingCourseId(course.id)}>{messages.viewDetails}</Button></td>
                     </tr>
                   ))}

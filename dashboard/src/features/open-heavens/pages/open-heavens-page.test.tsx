@@ -35,6 +35,7 @@ function renderPage() {
 describe('OpenHeavensPage', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    window.localStorage.setItem('friends-of-timothy-admin-language', 'en')
     vi.resetAllMocks()
     apiMocks.overview.mockResolvedValue({
       totalPrayerSchedules: 0,

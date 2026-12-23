@@ -71,20 +71,25 @@ timotheus_backend/ (this repo)
   - `GET /api/v1/admin/ai/whatsapp/status` always returned 500 (`findOne` without `where`).
 - `TIMOTHEUS_ADMIN_BOOTSTRAP` was documented but never implemented. The docs now use the `create-super-admin` command.
 
-- One-domain release (2026-12-23): `src/website/website.ts` (enabled by `SERVE_WEBSITE=true`) and `npm run release`. Design: `docs/superpowers/specs/2026-12-23-single-domain-design.md`. The extracted ZIP was installed and run on Node 22 with MariaDB 11.4, behind a local stand-in for Hostinger's launcher: `test:import`, `test:integration` (64 checks) and `test:browser` passed on one origin. Unit tests are now **17 suites / 72 tests**.
+- One-domain release (2026-12-23): `src/website/website.ts` (enabled by `SERVE_WEBSITE=true`) and `npm run release`. Design: `docs/superpowers/specs/2026-12-23-single-domain-design.md`. The extracted ZIP was installed and run on Node 22 with MariaDB 11.4, behind a local stand-in for Hostinger's launcher: `test:import`, `test:integration` (64 checks) and `test:browser` passed on one origin. Unit tests are now **17 suites / 74 tests**.
+- Live on `tma-academy.eu` since 2026-12-23: the API is called in memory because the host refuses loopback connections, the administrator exists and the old content is imported.
+- Website editor (2026-12-23, **built and tested, not deployed yet**): the dashboard edits the website by page part, with picture previews, direct upload and one Publish button. New content sections `siteImages` and `siteText` hold the pictures and interface copy that used to be fixed in the code; `heroVideo.posterFit` shows the whole main picture. Their defaults live in `academy-web/src/site-defaults.ts` and `src/database/seeds/academy-default-content.ts`, and a unit test keeps them equal. No migration is needed. Form labels, error messages and the page layout remain in code.
+- Fixed in the same release: a sent prayer request showed an error to the visitor; Academy tables overflowed phones; course screens were English-only and hid some failures. The dashboard now opens in Arabic by default.
+- `npm run test:editor` changes every picture and text through the dashboard and checks the public pages; it runs in CI. On the final ZIP (Node 22, MariaDB 11.4, Hostinger stand-in) it passed with `test:import`, `test:integration` (64 checks) and `test:browser`. Unit tests: **18 suites / 76 tests**, dashboard 24.
 
 ### Not done / unverified
-1. Nothing has been deployed to Hostinger yet.
-2. The importer has been run on the real old-site export **locally only** (2026-12-22): content, 3 messages, 2 events and 11 embedded images/videos. The old site has no `users.json`, so there are no accounts to migrate. Neither legacy event has a full date, so both are imported without `start_at`.
-3. Real SMTP delivery, live domains, and the Flutter app against this API have not been tested.
-4. The ZIP has not been tried on Hostinger itself. Confirm there that its deployment keeps the `dashboard/` and `academy-web/` folders beside `dist/`.
+1. The website editor release still has to be uploaded to Hostinger.
+2. Neither legacy event has a full date, so both were imported without `start_at`. The old site had no accounts to migrate.
+3. Real SMTP delivery, registration on the live site, and the Flutter app against this API have not been tested.
 
 ## 4. Remaining plan
 
-1. The old Academy site was backed up on 2026-12-22, on the server in `~/timotheus-data/legacy-backup-2026-12-22` and on the owner's machine outside Git. Its live data sits inside `hbuilds/`, so **every redeploy starts from another copy of `.data`**. Take a fresh copy just before cutover.
-2. Run `npm run release` and deploy the ZIP to a temporary Hostinger address by following `infra/HOSTINGER.md`.
-3. Create the administrator (`infra/HOSTINGER.md` §3), then import the reviewed `.data` export (§4).
-4. Run the live checks in `infra/HOSTINGER.md` §5, then deploy to `tma-academy.eu`.
+1. Upload `release/timotheus-hostinger.zip` (built with `npm run release -- temo-accmey`) and check the live site with `infra/HOSTINGER.md` §5.
+2. Configure SMTP, then test password recovery and registration on the live site.
+3. Set the dates of the two legacy events in the dashboard.
+4. Point the Flutter app to `https://tma-academy.eu/api/v1` and test it.
+
+The old site is backed up on the server in `~/timotheus-data/legacy-backup-2026-12-22` and `legacy-before-cutover-2026-12-23`, and on the owner's machine outside Git.
 
 To repeat the local verification, see `.github/workflows/ci.yml` for the full sequence and environment.
 

@@ -56,6 +56,7 @@ function renderPage() {
 describe('LighthousePage', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    window.localStorage.setItem('friends-of-timothy-admin-language', 'en')
     vi.resetAllMocks()
     apiMocks.list.mockResolvedValue({
       data: [link],

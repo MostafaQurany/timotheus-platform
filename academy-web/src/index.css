@@ -242,3 +242,5 @@ section[id] { scroll-margin-top: 90px; }
 .academy-values-motto{font-family:var(--font-scripture);font-style:italic;font-size:22px;color:#865c16;text-align:center;margin-top:32px}
 #about,#pillars,#profile,#values,#program,.academy-journey{padding-block:clamp(48px,5vw,76px)}
 @media(max-width:700px){.academy-formation-list,.academy-values-list{grid-template-columns:1fr;gap:0}.academy-formation-row{padding:18px 0}.academy-values-list li{padding:17px 0}}
+.academy-hero-image-whole { position: absolute; inset: 0; object-fit: contain; }
+.academy-hero-backdrop { filter: blur(28px) brightness(.8); transform: scale(1.15); }

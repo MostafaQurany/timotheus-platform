@@ -1,10 +1,12 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
-import type { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request, Response as ExpressResponse } from 'express';
+import { request } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { AddressInfo, createServer } from 'node:net';
+import type { Socket } from 'node:net';
 import { join } from 'node:path';
+import { duplexPair, Readable } from 'node:stream';
 
 type SiteHandler = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
 type NextFactory = (options: { dev: boolean; dir: string }) => {
@@ -26,7 +28,7 @@ export function mountWebsite(
   const index = join(dashboardDir, 'index.html');
   if (!existsSync(index)) throw new Error(`Dashboard build not found: ${index}`);
 
-  app.use('/dashboard', (_req: Request, res: Response, next: NextFunction) => {
+  app.use('/dashboard', (_req: Request, res: ExpressResponse, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -43,36 +45,62 @@ export function mountWebsite(
     index: false,
     redirect: false,
   });
-  app.use('/dashboard', (_req: Request, res: Response) => {
+  app.use('/dashboard', (_req: Request, res: ExpressResponse) => {
     res.setHeader('Cache-Control', 'no-cache');
     res.sendFile('index.html', { root: dashboardDir });
   });
 
-  app.use((req: Request, res: Response, next: NextFunction) => {
+  app.use((req: Request, res: ExpressResponse, next: NextFunction) => {
     if (isApiPath(req.path)) return next();
     academy(req, res).catch(next);
   });
 }
 
 /**
- * Hostinger replaces http.Server.listen() with one managed socket and no TCP port.
- * This loopback listener lets the Academy's server code call the API in the same process.
+ * Calls the API in memory. Hostinger allows one managed HTTP socket and refuses loopback
+ * connections to the application's own ports, so the Academy cannot use the network here.
  */
-export async function openInternalApi(server: Server): Promise<string> {
-  const listener = createServer((socket) => server.emit('connection', socket));
-  await new Promise<void>((resolve, reject) => {
-    listener.once('error', reject);
-    listener.listen(0, '127.0.0.1', resolve);
-  });
-  listener.unref();
-  server.once('close', () => listener.close());
-  return `http://127.0.0.1:${(listener.address() as AddressInfo).port}/api/v1`;
+export function inProcessFetch(server: Server) {
+  return async (path: string, init: RequestInit = {}): Promise<Response> => {
+    const call = new globalThis.Request(new URL(path, 'http://localhost'), init);
+    const body = call.body ? Buffer.from(await call.arrayBuffer()) : undefined;
+    const url = new URL(call.url);
+    const [client, connection] = duplexPair();
+
+    return new Promise((resolve, reject) => {
+      const outgoing = request({
+        createConnection: () => client as Socket,
+        method: call.method,
+        path: url.pathname + url.search,
+        signal: call.signal,
+        headers: {
+          ...Object.fromEntries(call.headers),
+          connection: 'close',
+          ...(body && { 'content-length': body.length }),
+        },
+      });
+      outgoing.once('error', reject);
+      outgoing.once('response', (incoming) => {
+        const headers = new Headers();
+        for (const [name, value] of Object.entries(incoming.headers))
+          for (const item of [value].flat()) headers.append(name, item);
+        const empty = call.method === 'HEAD' || [204, 205, 304].includes(incoming.statusCode);
+        if (empty) incoming.resume();
+        resolve(new Response(
+          empty ? null : (Readable.toWeb(incoming) as ReadableStream<Uint8Array>),
+          { status: incoming.statusCode, headers },
+        ));
+      });
+      server.emit('connection', connection);
+      outgoing.end(body);
+    });
+  };
 }
 
 export async function serveWebsite(app: NestExpressApplication, root: string) {
   const dir = join(root, 'academy-web');
-  // Set before Next starts, so an academy-web/.env file cannot override it.
-  process.env.TIMOTHEUS_API_URL = await openInternalApi(app.getHttpServer());
+  // Read by academy-web/app/api/_shared/timotheus.ts.
+  Object.assign(globalThis, { timotheusFetch: inProcessFetch(app.getHttpServer()) });
   const next: NextFactory = createRequire(join(dir, 'package.json'))('next');
   const academy = next({ dev: false, dir });
   await academy.prepare();

@@ -4,7 +4,13 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } f
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
-const out = join(root, 'release', 'app');
+// Optional top folder inside the ZIP, matching a "Root directory" already fixed in hPanel.
+const folder = process.argv[2] ?? '';
+if (!/^[\w-]*$/.test(folder)) throw new Error('The folder name may contain only letters, digits, - and _.');
+const staging = join(root, 'release', 'app');
+const out = join(staging, folder);
+// Both sites live inside dist, because the host may publish only the output directory.
+const sites = join(out, 'dist');
 const zip = join(root, 'release', 'timotheus-hostinger.zip');
 const run = (command, args, cwd = root, env = {}) =>
   execFileSync(command, args, { cwd, stdio: 'inherit', env: { ...process.env, ...env } });
@@ -17,16 +23,19 @@ run('npm', ['--prefix', 'dashboard', 'run', 'build', '--', '--base=/dashboard/']
 });
 run('npm', ['run', 'build:academy'], root, { NODE_ENV: 'production' });
 
-rmSync(out, { recursive: true, force: true });
+rmSync(staging, { recursive: true, force: true });
 rmSync(zip, { force: true });
-mkdirSync(join(out, 'academy-web', '.next'), { recursive: true });
+mkdirSync(join(sites, 'academy-web', '.next'), { recursive: true });
 cpSync(join(root, 'dist'), join(out, 'dist'), { recursive: true });
-cpSync(join(root, 'dashboard', 'dist'), join(out, 'dashboard', 'dist'), { recursive: true });
+cpSync(join(root, 'dashboard', 'dist'), join(sites, 'dashboard', 'dist'), { recursive: true });
 for (const name of ['public', 'next.config.mjs', 'package.json'])
-  cpSync(join(root, 'academy-web', name), join(out, 'academy-web', name), { recursive: true });
+  cpSync(join(root, 'academy-web', name), join(sites, 'academy-web', name), { recursive: true });
 for (const name of readdirSync(join(root, 'academy-web', '.next')))
   if (!['cache', 'dev', 'standalone', 'trace', 'trace-build'].includes(name))
-    cpSync(join(root, 'academy-web', '.next', name), join(out, 'academy-web', '.next', name), { recursive: true });
+    cpSync(join(root, 'academy-web', '.next', name), join(sites, 'academy-web', '.next', name), { recursive: true });
+
+// "main.js" works as the entry file whether the host reads it from the root or from dist.
+writeFileSync(join(out, 'main.js'), "require('./dist/main.js');\n");
 
 // One install on the server: API packages plus the exact Next/React versions used for this build.
 const api = json(join(root, 'package.json'));
@@ -38,7 +47,7 @@ writeFileSync(join(out, 'package.json'), JSON.stringify({
   engines: { node: '>=22' },
   scripts: {
     // Everything is already compiled; this only confirms the upload is complete.
-    build: 'node -e "for(const f of [\'dist/main.js\',\'dashboard/dist/index.html\',\'academy-web/.next/BUILD_ID\'])fs.accessSync(f)"',
+    build: 'node -e "for(const f of [\'dist/main.js\',\'dist/dashboard/dist/index.html\',\'dist/academy-web/.next/BUILD_ID\'])fs.accessSync(f)"',
     start: 'node dist/main.js',
   },
   dependencies: { ...api.dependencies, ...pinned },
@@ -48,5 +57,5 @@ run('npm', ['install', '--package-lock-only', '--omit=dev', '--no-audit', '--no-
 
 const leaked = readdirSync(out, { recursive: true }).filter((path) => /(^|\/)(\.env($|\.)|\.data($|\/))/.test(path));
 if (leaked.length) throw new Error(`Private files must not be released: ${leaked.join(', ')}`);
-run('zip', ['-qr', zip, '.'], out);
+run('zip', ['-qr', zip, folder || '.'], staging);
 console.log(`Release ready: ${zip}`);

@@ -18,6 +18,7 @@ export type ArticleSummary = {
 }
 
 export default function TopicArticles({
+  bannerImage,
   topics,
   articles,
   language,
@@ -25,6 +26,7 @@ export default function TopicArticles({
   onShareArticle,
   onBackHome,
 }: {
+  bannerImage: string
   topics: readonly ArticleTopic[]
   articles: readonly ArticleSummary[]
   language: Language
@@ -48,7 +50,7 @@ export default function TopicArticles({
           {/* Full-bleed Tomb & Crosses Photo on Left */}
           <div className={`relative min-h-[14rem] md:static ${isAr ? 'md:order-2' : 'md:order-1'}`}>
             <img
-              src="/images/articles-tomb.jpg"
+              src={bannerImage}
               alt={isAr ? 'المقالات' : 'Articles'}
               className="absolute bottom-0 left-0 top-0 h-full w-full object-cover object-[28%_center] md:w-[64%]"
             />

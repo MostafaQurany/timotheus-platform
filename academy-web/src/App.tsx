@@ -28,7 +28,12 @@ import type {
   UserProfile,
 } from '@/types/cms'
 
+import { defaultSiteImages, defaultSiteText, siteImages } from '@/site-defaults'
+import type { SiteImages, SiteText } from '@/site-defaults'
+
 type CmsContent = {
+  siteImages: SiteImages
+  siteText: Record<Language, SiteText>
   visibility?: Record<string, Partial<Record<'website' | 'mobile', boolean>>>;
   translations: typeof translations
   articleContent: Record<Language, ArticleContentLocale>
@@ -813,6 +818,7 @@ const defaultHeroVideo: HeroVideoConfig = {
   youtubeUrl: '',
   mp4Url: '',
   posterUrl: '/images/hero-journey.jpg',
+  posterFit: 'cover',
   headline: 'رحلة تشكيل... من تلميذ إلى خادم',
   subtitle: 'تعليم • تدريب • إرسالية',
   appBadgeTitle: 'قريباً التطبيق',
@@ -1029,6 +1035,8 @@ const createDefaultCms = (): CmsContent => ({
   openHeavens: defaultOpenHeavens,
   events: defaultEvents,
   programItems: defaultProgramItems,
+  siteImages: defaultSiteImages,
+  siteText: defaultSiteText,
   studyProgramHeading: { ar: 'البرنامج الدراسي', en: 'Study Program', de: 'Studienprogramm' },
   studyProgramCards: defaultStudyProgramCards,
 })
@@ -1048,6 +1056,12 @@ function hydrateCms(input: Partial<CmsContent> | null | undefined): CmsContent {
       ...defaults.articleContent[locale],...input?.articleContent?.[locale],
       articles:Array.isArray(input?.articleContent?.[locale]?.articles)?input!.articleContent![locale].articles:defaults.articleContent[locale].articles,
     }])) as Record<Language,ArticleContentLocale>,
+    siteImages: siteImages(input?.siteImages),
+    siteText: {
+      ar: { ...defaults.siteText.ar, ...input?.siteText?.ar },
+      en: { ...defaults.siteText.en, ...input?.siteText?.en },
+      de: { ...defaults.siteText.de, ...input?.siteText?.de },
+    },
     stepImages: input?.stepImages ?? defaults.stepImages,
     donationSettings: {
       ...defaults.donationSettings,
@@ -1188,11 +1202,11 @@ async function submitContactMessage(form: HTMLFormElement, language: Language) {
   const proof = formData.get('donationProof')
   let donationProof = ''
   if (proof instanceof File && proof.size > 0) {
-    if (proof.size > 2.5 * 1024 * 1024) throw new Error('حجم الصورة يجب أن يكون أقل من 2.5 ميجابايت.')
+    if (proof.size > 2.5 * 1024 * 1024) throw new Error(language === 'ar' ? 'حجم الصورة يجب أن يكون أقل من 2.5 ميجابايت.' : language === 'de' ? 'Das Bild muss kleiner als 2,5 MB sein.' : 'The picture must be smaller than 2.5 MB.')
     donationProof = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader()
       reader.onload = () => resolve(String(reader.result || ''))
-      reader.onerror = () => reject(new Error('تعذر قراءة الصورة.'))
+      reader.onerror = () => reject(new Error(language === 'ar' ? 'تعذر قراءة الصورة.' : language === 'de' ? 'Das Bild konnte nicht gelesen werden.' : 'The picture could not be read.'))
       reader.readAsDataURL(proof)
     })
   }
@@ -1572,7 +1586,7 @@ function AllArticlesPage({
   )
 }
 
-function DonationsPage({ settings, language }: { settings: DonationSettings; language: Language }) {
+function DonationsPage({ partnerImage, settings, language }: { partnerImage: string; settings: DonationSettings; language: Language }) {
   const [status, setStatus] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [copied, setCopied] = useState('')
@@ -1705,7 +1719,7 @@ function DonationsPage({ settings, language }: { settings: DonationSettings; lan
         <section className="mt-16 px-4 py-6 text-center" aria-label={copy.partnerTitle}>
           <p className="font-latin text-xs uppercase tracking-[0.3em] text-gold-300/75">{copy.partnerKicker}</p>
           <p className="mt-3 font-display text-xl font-semibold text-parchment">{copy.partnerTitle}</p>
-          <img src="/lighthouse-sponsor.png" alt={copy.partnerAlt} className="mx-auto mt-7 h-auto max-h-32 w-full max-w-md object-contain brightness-0 invert opacity-90" />
+          <img src={partnerImage} alt={copy.partnerAlt} className="mx-auto mt-7 h-auto max-h-32 w-full max-w-md object-contain brightness-0 invert opacity-90" />
         </section>
       </div>
     </main>
@@ -1789,7 +1803,9 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
   const [contactStatus, setContactStatus] = useState('')
   const [contactSubmitting, setContactSubmitting] = useState(false)
   const copy = cms.translations[language]
-  const text = language === 'ar' ? { courses: 'الدورات', apply: 'التسجيل', donate: 'تبرّع', search: 'بحث', menu: 'القائمة', explore: 'استكشف الأكاديمية', about: 'التعليم والتدريب والإرسالية', aboutBody: 'أكاديمية متخصصة في التعليم والتدريب والتأهيل الكتابي لإعداد قادة وخدام مؤهلين لخدمة الكنيسة والإرسالية في أوروبا والعالم.', resources: 'موارد الحياة الروحية', more: 'اقرأ المزيد', skip: 'انتقل إلى المحتوى' } : language === 'de' ? { courses: 'Kurse', apply: 'Bewerben', donate: 'Spenden', search: 'Suche', menu: 'Menü', explore: 'Die Akademie entdecken', about: 'Bildung, Training und Mission', aboutBody: 'Eine Akademie für biblische Bildung und Ausbildung von Leitern und Mitarbeitenden für Gemeinde und Mission in Europa und weltweit.', resources: 'Geistliche Ressourcen', more: 'Mehr erfahren', skip: 'Zum Inhalt springen' } : { courses: 'Courses', apply: 'Apply', donate: 'Donate', search: 'Search', menu: 'Menu', explore: 'Explore the Academy', about: 'Education, training and mission', aboutBody: 'An academy dedicated to biblical education, training and equipping leaders and servants for the Church and its mission in Europe and the world.', resources: 'Resources for spiritual life', more: 'Learn more', skip: 'Skip to content' }
+  const site = cms.siteText[language]
+  const images = cms.siteImages
+  const text = { ...site, ...(language === 'ar' ? { search: 'بحث', menu: 'القائمة', skip: 'انتقل إلى المحتوى' } : language === 'de' ? { search: 'Suche', menu: 'Menü', skip: 'Zum Inhalt springen' } : { search: 'Search', menu: 'Menu', skip: 'Skip to content' }) }
   const visibilityFor: Record<string,string> = {'#articles':'articleContent','#daily-devotional':'dailyDevotional','#new-heavens':'openHeavens'}
   const visible = (href:string) => !visibilityFor[href] || cms.visibility?.[visibilityFor[href]]?.website !== false
   const pageNav = [...(copy?.nav ?? nav), {href:'#courses',label:text.courses}].filter(item=>visible(item.href))
@@ -1991,7 +2007,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
       <a className="academy-skip-link" href="#main-content">{text.skip}</a>
       <header className={`academy-header${scrolled ? ' academy-header-scrolled' : ''}`}>
         <div className="academy-header-inner">
-          <a href="#top" className="academy-brand" aria-label="Timotheus Mission Academy" onClick={() => setOpen(false)}><img src="/logo.png" alt="" width="48" height="48"/><span><strong>TMA</strong><small>Timotheus Missionsakademie</small></span></a>
+          <a href="#top" className="academy-brand" aria-label="Timotheus Mission Academy" onClick={() => setOpen(false)}><img src={images.logoImage} alt="" width="48" height="48"/><span><strong>{site.brandShort}</strong><small>{site.brandName}</small></span></a>
           <nav className="academy-desktop-nav" aria-label={text.menu}>{pageNav.map(item=><a href={item.href} key={item.href} onClick={()=>navigateTo(item.href)} aria-current={item.href===`#${activePage}`?'page':undefined}>{item.label}</a>)}</nav>
           <div className="academy-header-actions">
             <button type="button" className="academy-icon-button" onClick={()=>setSearchOpen(true)} aria-label={text.search}><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="1.8" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button>
@@ -2008,10 +2024,11 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
 
       {showDonations ? (
         <div className="bg-ink text-parchment">
-          <DonationsPage settings={cms.donationSettings} language={language} />
+          <DonationsPage partnerImage={images.partnerImage} settings={cms.donationSettings} language={language} />
         </div>
       ) : showAllArticles || activePage === 'articles' ? (
         <TopicArticles
+          bannerImage={images.articlesBannerImage}
           topics={cms.articleTopics}
           articles={articles.articles}
           language={language}
@@ -2027,6 +2044,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
         />
       ) : activePage === 'contact' ? (
         <ContactUsView
+          bannerImage={images.contactBannerImage}
           contact={cms.contactInfo}
           language={language}
           onBackHome={() => navigateTo('#top')}
@@ -2048,7 +2066,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
       ) : (
         <>
       {/* ---------------------------------------------------------- Video Hero */}
-      <VideoHero config={cms.heroVideo} language={language} onApply={()=>setRegisterOpen(true)} />
+      <VideoHero config={cms.heroVideo} text={site} language={language} onApply={()=>setRegisterOpen(true)} />
 
       <section className="academy-overview">
         <div className="academy-container academy-overview-inner">
@@ -2056,7 +2074,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
           <div className="academy-program-overview"><div className="academy-section-heading"><h2>{cms.studyProgramHeading[language]}</h2><a href="#courses" className="academy-text-button">{text.courses}<ArrowIcon /></a></div><div className="academy-study-grid">{cms.studyProgramCards.map(track=><a href="#program" key={track.id} className="academy-study-card"><img src={track.image} alt="" loading="lazy" onError={event=>{if(!event.currentTarget.src.endsWith('/images/about-bible.jpg'))event.currentTarget.src='/images/about-bible.jpg'}}/><span>{track.title[language]||track.title.en}<ArrowIcon /></span></a>)}</div></div>
         </div>
       </section>
-      <section className="academy-resource-section"><div className="academy-container"><h2>{text.resources}</h2><div className="academy-resource-grid">{[{href:'#events',image:'/images/events-hall.jpg'},{href:'#new-heavens',image:'/images/hero-journey.jpg'},{href:'#daily-devotional',image:'/images/devotional-pray.jpg'},{href:'#articles',image:'/images/articles-tomb.jpg'}].filter(item=>visible(item.href)).map(item=><a className="academy-resource" href={item.href} key={item.href}><img src={item.image} alt="" loading="lazy"/><span>{pageNav.find(navItem=>navItem.href===item.href)?.label}<ArrowIcon /></span></a>)}</div></div></section>
+      <section className="academy-resource-section"><div className="academy-container"><h2>{text.resources}</h2><div className="academy-resource-grid">{[{href:'#events',image:images.eventsImage},{href:'#new-heavens',image:images.openHeavensImage},{href:'#daily-devotional',image:images.devotionalImage},{href:'#articles',image:images.articlesImage}].filter(item=>visible(item.href)).map(item=><a className="academy-resource" href={item.href} key={item.href}><img src={item.image} alt="" loading="lazy"/><span>{pageNav.find(navItem=>navItem.href===item.href)?.label}<ArrowIcon /></span></a>)}</div></div></section>
 
       <section className="academy-journey relative overflow-hidden border-t border-ink/10 bg-parchment/50 px-5 pb-20 pt-20 md:px-10">
         <div className="relative mx-auto max-w-6xl text-center">
@@ -2324,7 +2342,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
           </div>
           <div className="mx-auto mt-10 h-px w-24 bg-gold/40" />
           <p className="mt-6 font-scripture text-2xl italic tracking-wide text-gold-300" dir="ltr">
-            We Train. We Activate. We Send.
+            {site.motto}
           </p>
         </div>
       </section>
@@ -2365,7 +2383,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
           <ul className="academy-values-list">
             {pageValues.map(v=>{const Icon=v.icon;return <li key={v.en}><Icon className="h-6 w-6 shrink-0"/><h3>{v.title}</h3></li>})}
           </ul>
-          <p className="academy-values-motto" dir="ltr">soli Deo gloria</p>
+          <p className="academy-values-motto" dir="ltr">{site.valuesMotto}</p>
         </div>
       </section>
 
@@ -2425,9 +2443,9 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
             <p className="mt-3 leading-loose text-white/80">
               {copy?.enrollBody ?? 'سجّل اهتمامك وسيتواصل معك فريق الأكاديمية بتفاصيل القبول والدراسة.'}
             </p>
-            <button type="button" onClick={()=>setRegisterOpen(true)} className="academy-button academy-button-primary mt-7 w-full">{language==='ar'?'قدّم طلب الالتحاق':language==='de'?'Jetzt bewerben':'Apply to join'}</button>
+            <button type="button" onClick={()=>setRegisterOpen(true)} className="academy-button academy-button-primary mt-7 w-full">{site.enrollButton}</button>
             <p className="mt-4 text-center text-xs text-white/70">
-              Lehre · Training · Sendung — نُعِدّ. نُدرّب. نُرسِل.
+              {site.enrollNote}
             </p>
           </div>
         </div>
@@ -2555,16 +2573,16 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
       <footer className="border-t border-ink/10 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-6 px-5 py-8 text-center md:flex-row md:justify-between md:px-10 md:text-start">
           <div className="flex items-center gap-3">
-            <img src="/lighthouse-sponsor.png" alt="Lighthouse Arabische Mission" className="h-10 w-auto object-contain" />
-            <img src="/logo.png" alt="شعار أكاديمية تيموثاوس" className="h-11 w-11 object-contain" />
+            <img src={images.partnerImage} alt="Lighthouse Arabische Mission" className="h-10 w-auto object-contain" />
+            <img src={images.logoImage} alt="شعار أكاديمية تيموثاوس" className="h-11 w-11 object-contain" />
             <div className="leading-tight">
-              <p className="font-latin font-bold tracking-[0.22em] text-ink">TMA</p>
-              <p className="text-xs font-semibold text-ink/60">Timotheus Missionsakademie · Europe</p>
+              <p className="font-latin font-bold tracking-[0.22em] text-ink">{site.brandShort}</p>
+              <p className="text-xs font-semibold text-ink/60">{site.footerName}</p>
             </div>
           </div>
 
           <p className="font-latin text-xs font-semibold tracking-[0.25em] text-ink/60">
-            LEHRE · TRAINING · SENDUNG
+            {site.footerTagline}
           </p>
 
           <div className="flex flex-col items-center gap-1 md:items-end">
@@ -2576,7 +2594,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
               www.tma-academy.eu
             </a>
             <p className="font-scripture text-sm italic text-ink/70" dir="ltr">
-              2 Timotheus 2:2
+              {site.footerVerse}
             </p>
           </div>
         </div>

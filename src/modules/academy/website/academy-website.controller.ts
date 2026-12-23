@@ -46,6 +46,20 @@ function validateContent(content: Record<string, unknown>) {
   visit(content,academyDefaultContent,'content');
 }
 
+// Content saved before these sections existed still shows them, filled in, in the editor.
+export function withSiteDefaults(content: Record<string, any> | null | undefined) {
+  if (!content) return content;
+  const { siteImages, siteText, donationSettings } = academyDefaultContent;
+  const donations = content.donationSettings;
+  return {
+    ...content,
+    ...(content.heroVideo ? { heroVideo: { posterFit: 'cover', ...content.heroVideo } } : {}),
+    ...(donations && !donations.translations ? { donationSettings: { ...donations, translations: { ...donationSettings.translations, ar: { title: donations.title, intro: donations.intro } } } } : {}),
+    siteImages: { ...siteImages, ...content.siteImages },
+    siteText: Object.fromEntries(Object.entries(siteText).map(([language, text]) => [language, { ...text, ...content.siteText?.[language] }])),
+  };
+}
+
 // MariaDB exposes JSON columns as strings through raw SQL, while MySQL may decode them.
 function hydrateJson(row: Record<string, any> | undefined) {
   if (!row) return row;
@@ -193,7 +207,8 @@ export class AdminAcademyWebsiteController {
   @Get('content')
   async content() {
     const [row] = await this.db.query('SELECT draft, published, updated_at AS "updatedAt", published_at AS "publishedAt" FROM academy_site_content WHERE id = 1');
-    return { success: true, data: hydrateJson(row) ?? null };
+    hydrateJson(row);
+    return { success: true, data: row ? { ...row, draft: withSiteDefaults(row.draft), published: withSiteDefaults(row.published) } : null };
   }
 
   @Put('content')

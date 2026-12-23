@@ -8,16 +8,14 @@ import {
 import { messages, type Locale } from './messages'
 import { LocaleContext } from './locale-context'
 
-const localeStorageKey = 'friends-of-timothy-admin-locale'
+const localeStorageKey = 'friends-of-timothy-admin-language'
 
 function getInitialLocale(): Locale {
   const savedLocale = window.localStorage.getItem(localeStorageKey)
   if (savedLocale === 'ar' || savedLocale === 'de' || savedLocale === 'en') {
     return savedLocale
   }
-  const browserLanguage = navigator.language.toLowerCase()
-  if (browserLanguage.startsWith('ar')) return 'ar'
-  return browserLanguage.startsWith('de') ? 'de' : 'en'
+  return 'ar'
 }
 
 export function LocaleProvider({ children }: PropsWithChildren) {

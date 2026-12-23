@@ -4,9 +4,11 @@ import type { ContactInfo, Language } from '@/types/cms'
 import { getLocalizedCopy } from '@/types/cms'
 
 export default function ContactUsView({
+  bannerImage,
   contact,
   language,
 }: {
+  bannerImage: string
   contact: ContactInfo
   language: Language
   onBackHome?: () => void
@@ -27,7 +29,7 @@ export default function ContactUsView({
           {/* Left Photo: Desk with Bible, Mug, Laptop */}
           <div className={`relative min-h-[13rem] md:static ${isAr ? 'md:order-2' : 'md:order-1'}`}>
             <img
-              src="/images/contact-desk.jpg"
+              src={bannerImage}
               alt={isAr ? 'راسلنا' : 'Contact Us'}
               className="absolute bottom-0 left-0 top-0 h-full w-full object-cover object-left md:w-[62%]"
             />

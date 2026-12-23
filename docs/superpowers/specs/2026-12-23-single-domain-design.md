@@ -15,7 +15,7 @@
 
 ## Decisions
 - `SERVE_WEBSITE=true` turns it on. Without it the API runs alone, so local development, Docker and CI keep working.
-- Hostinger replaces `http.Server.listen()` and permits it once, without a TCP port. The Academy reaches the API through a private loopback listener that hands its connections to the same HTTP server.
+- Hostinger permits one managed HTTP socket and refuses loopback connections to the application's own ports (found on the first live deployment). The Academy therefore calls the API in memory, without the network.
 - `npm run release` builds locally and creates a ZIP with compiled output only. The server installs runtime packages and does not compile.
 - Non-goals: database, API or visual changes.
 

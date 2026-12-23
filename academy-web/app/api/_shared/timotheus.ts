@@ -1,6 +1,11 @@
 const apiBase = (process.env.TIMOTHEUS_API_URL ?? 'http://127.0.0.1:3000/api/v1').replace(/\/+$/, '')
 
+type ApiFetch = (path: string, init?: RequestInit) => Promise<Response>
+
 export function timotheus(path: string, init: RequestInit = {}) {
+  // Set when the API serves this site from its own process (src/website/website.ts).
+  const local = (globalThis as { timotheusFetch?: ApiFetch }).timotheusFetch
+  if (local) return local(`/api/v1/${path}`, init)
   return fetch(`${apiBase}/${path}`, { ...init, cache: 'no-store' })
 }
 

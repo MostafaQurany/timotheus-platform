@@ -14,6 +14,7 @@ describe('SetupPage', () => {
 
   beforeEach(() => {
     window.localStorage.clear()
+    window.localStorage.setItem('friends-of-timothy-admin-language', 'en')
   })
 
   it('explains that admin access is provisioned by a backend administrator', () => {
@@ -59,7 +60,7 @@ describe('SetupPage', () => {
     ).toBeInTheDocument()
     expect(document.documentElement.dir).toBe('rtl')
     expect(
-      window.localStorage.getItem('friends-of-timothy-admin-locale'),
+      window.localStorage.getItem('friends-of-timothy-admin-language'),
     ).toBe('ar')
   })
 })

@@ -35,6 +35,7 @@
     "admin:create:prod": "node dist/database/create-super-admin.js",
     "test:integration": "node scripts/test-academy-e2e.mjs",
     "test:browser": "node scripts/test-academy-browser.mjs",
+    "test:editor": "node scripts/test-website-editor.mjs",
     "test:import": "node scripts/test-academy-import.mjs"
   },
   "dependencies": {

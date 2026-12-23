@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as request from 'supertest';
-import { isApiPath, mountWebsite, openInternalApi } from './website';
+import { isApiPath, mountWebsite, inProcessFetch } from './website';
 
 @Controller('api/v1/echo')
 class EchoController {
@@ -72,9 +72,31 @@ describe('website on the API origin', () => {
     await request(app.getHttpServer()).get('/dashboard/assets/old.js').expect(404);
   });
 
-  it('reaches the API internally without a listening port', async () => {
-    const url = await openInternalApi(app.getHttpServer());
-    const res = await fetch(`${url}/echo`, { headers: { connection: 'close' } });
-    expect(await res.json()).toEqual({ from: 'api' });
+  describe('in-process API calls, on a server that never listens', () => {
+    const call = (path: string, init?: RequestInit) =>
+      inProcessFetch(app.getHttpServer())(path, init);
+
+    it('returns status, headers and body', async () => {
+      const res = await call('/api/v1/echo?x=1');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toContain('application/json');
+      expect(await res.json()).toEqual({ from: 'api' });
+      expect((await call('/api/v1/missing')).status).toBe(404);
+    });
+
+    it('sends Unicode JSON and bodies larger than a stream buffer', async () => {
+      const value = { name: 'أكاديمية', text: 'x'.repeat(1_000_000) };
+      const res = await call('/api/v1/echo', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value),
+      });
+      expect(res.status).toBe(201);
+      expect(await res.json()).toEqual(value);
+    });
+
+    it('handles parallel calls and aborted ones', async () => {
+      const all = await Promise.all(Array.from({ length: 20 }, () => call('/api/v1/echo')));
+      expect(all.every((res) => res.ok)).toBe(true);
+      await expect(call('/api/v1/echo', { signal: AbortSignal.abort() })).rejects.toThrow();
+    });
   });
 });

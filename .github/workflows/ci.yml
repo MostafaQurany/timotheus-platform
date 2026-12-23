@@ -80,6 +80,7 @@ jobs:
           done
           npm run test:integration
           npm run test:browser
+          npm run test:editor
       - name: Validate deployment manifest and build production images
         run: |
           export TIMOTHEUS_ENV_FILE=.env.production.example

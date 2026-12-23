@@ -5,6 +5,7 @@ export type HeroVideoConfig = {
   youtubeUrl: string
   mp4Url: string
   posterUrl: string
+  posterFit?: string
   headline: string
   subtitle: string
   appBadgeTitle: string
