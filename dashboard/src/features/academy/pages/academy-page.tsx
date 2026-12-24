@@ -14,25 +14,17 @@ import type { Area } from '../../../app/areas'
 import { useLocale } from '../../../i18n/use-locale'
 import { useAcademyCopy } from '../academy-copy'
 import { academyApi } from '../api/academy.api'
-import { CourseEditor } from './course-editor'
+import { CoursesPanel } from './courses-panel'
+import { ProgramsPanel } from './programs-panel'
 
 export function AcademyPage({ area }: { area: Area }) {
-  const { messages, locale } = useLocale()
+  const { messages } = useLocale()
   const { t } = useAcademyCopy()
-  const channelLabels = locale==='ar'?{programs:'البرامج المشتركة',website:'الموقع',mobile:'التطبيق'}:locale==='de'?{programs:'Gemeinsame Programme',website:'Website',mobile:'App'}:{programs:'Shared programs',website:'Website',mobile:'Mobile app'}
   const queryClient = useQueryClient()
-  const [tab, setTab] = useState<'requests' | 'students' | 'courses'>('requests')
-  const [editingCourseId, setEditingCourseId] = useState<string | null>(null)
+  const [tab, setTab] = useState<'requests' | 'students' | 'courses' | 'programs'>('requests')
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({})
-  const [courseSlug, setCourseSlug] = useState('')
-  const programVisibility = useMutation({mutationFn: ({id,...visibility}:{id:string;visibleOnWebsite:boolean;visibleOnMobile:boolean})=>academyApi.updateProgramVisibility(id,visibility),onSuccess:()=>void queryClient.invalidateQueries({queryKey:['academy','programs']}),onError:()=>toast.error(t('failed'))})
-  const [courseProgramId, setCourseProgramId] = useState('')
-  const [courseTrackId, setCourseTrackId] = useState('')
-  const [courseTitleEn, setCourseTitleEn] = useState('')
-  const [courseTitleAr, setCourseTitleAr] = useState('')
-  const [courseTitleDe, setCourseTitleDe] = useState('')
 
   const requests = useQuery({
     queryKey: ['academy', 'requests', status],
@@ -41,18 +33,6 @@ export function AcademyPage({ area }: { area: Area }) {
   const students = useQuery({
     queryKey: ['academy', 'students', search],
     queryFn: () => academyApi.listStudents(search || undefined),
-  })
-  const courses = useQuery({
-    queryKey: ['academy', 'courses'],
-    queryFn: academyApi.listCourses,
-  })
-  const programs = useQuery({
-    queryKey: ['academy', 'programs'],
-    queryFn: academyApi.listPrograms,
-  })
-  const tracks = useQuery({
-    queryKey: ['academy', 'tracks'],
-    queryFn: academyApi.listTracks,
   })
 
   const approve = useMutation({
@@ -82,36 +62,6 @@ export function AcademyPage({ area }: { area: Area }) {
     onError: () => toast.error(t('failed')),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['academy'] }),
   })
-  const createCourse = useMutation({
-    mutationFn: () =>
-      academyApi.createCourse({
-        programId: courseProgramId,
-        trackId: courseTrackId || undefined,
-        slug: courseSlug.trim(),
-        displayOrder: 0,
-        status: 'draft',
-        translations: [
-          { locale: 'en', title: courseTitleEn.trim() },
-          { locale: 'ar', title: courseTitleAr.trim() },
-          { locale: 'de', title: courseTitleDe.trim() },
-        ],
-      }),
-    onError: () => toast.error(t('courseFailed')),
-    onSuccess: () => {
-      toast.success(t('saved'))
-      setCourseSlug('')
-      setCourseTitleEn('')
-      setCourseTitleAr('')
-      setCourseTitleDe('')
-      void queryClient.invalidateQueries({ queryKey: ['academy', 'courses'] })
-    },
-  })
-
-  const programTitle = (id: string) => {
-    const program = programs.data?.find(item => item.id === id)
-    return program?.title?.[locale] || program?.title?.en || '—'
-  }
-
   return (
     <div className="page-stack">
       <div className="page-heading">
@@ -129,7 +79,7 @@ export function AcademyPage({ area }: { area: Area }) {
       </div>
 
       <div className="filter-bar">
-        {(['requests', 'students', 'courses'] as const).map((value) => (
+        {(['requests', 'students', 'courses', 'programs'] as const).map((value) => (
           <Button
             key={value}
             variant={tab === value ? 'primary' : 'secondary'}
@@ -137,9 +87,7 @@ export function AcademyPage({ area }: { area: Area }) {
           >
             {value === 'requests'
               ? messages.academyAdmissionRequests
-              : value === 'students'
-                ? messages.users
-                : messages.academyCourses}
+              : t(value)}
           </Button>
         ))}
       </div>
@@ -269,106 +217,8 @@ export function AcademyPage({ area }: { area: Area }) {
         </Card>
       )}
 
-      {tab === 'courses' && editingCourseId && courses.data?.find(course => course.id === editingCourseId) && <CourseEditor key={editingCourseId} course={courses.data.find(course => course.id === editingCourseId)!} onClose={() => setEditingCourseId(null)} />}
-      {tab === 'courses' && !editingCourseId && <Card><div className="page-stack"><h3>{channelLabels.programs}</h3>{programs.data?.map(program=><div className="filter-bar" key={program.id}><strong>{program.title[locale]||program.title.en}</strong>{area === 'website' ? <label className="academy-checkbox"><input type="checkbox" checked={program.visibleOnWebsite} disabled={programVisibility.isPending} onChange={event=>programVisibility.mutate({id:program.id,visibleOnWebsite:event.target.checked,visibleOnMobile:program.visibleOnMobile})}/>{channelLabels.website}</label> : <label className="academy-checkbox"><input type="checkbox" checked={program.visibleOnMobile} disabled={programVisibility.isPending} onChange={event=>programVisibility.mutate({id:program.id,visibleOnWebsite:program.visibleOnWebsite,visibleOnMobile:event.target.checked})}/>{channelLabels.mobile}</label>}</div>)}</div></Card>}
-      {tab === 'courses' && !editingCourseId && (
-        <Card>
-          <div className="filter-bar">
-            <select
-              aria-label={t('program')}
-              value={courseProgramId}
-              onChange={(event) => {
-                setCourseProgramId(event.target.value)
-                setCourseTrackId('')
-              }}
-            >
-              <option value="">{t('chooseProgram')}</option>
-              {programs.data?.map((program) => (
-                <option key={program.id} value={program.id}>
-                  {program.title?.[locale] || program.title?.en || program.type}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label={t('noTrack')}
-              value={courseTrackId}
-              onChange={(event) => setCourseTrackId(event.target.value)}
-            >
-              <option value="">{t('noTrack')}</option>
-              {tracks.data
-                ?.filter((track) => !courseProgramId || track.programId === courseProgramId)
-                .map((track) => (
-                  <option key={track.id} value={track.id}>
-                    {track.title?.[locale] || track.title?.en || track.slug}
-                  </option>
-                ))}
-            </select>
-            <input
-              value={courseSlug}
-              onChange={(event) => setCourseSlug(event.target.value)}
-              aria-label={t('slug')} placeholder={t('slug')}
-            />
-            <input
-              value={courseTitleEn}
-              onChange={(event) => setCourseTitleEn(event.target.value)}
-              aria-label={`${t('title')} · ${t('en')}`} placeholder={`${t('title')} · ${t('en')}`}
-            />
-            <input
-              value={courseTitleAr}
-              onChange={(event) => setCourseTitleAr(event.target.value)}
-              aria-label={`${t('title')} · ${t('ar')}`} placeholder={`${t('title')} · ${t('ar')}`}
-            />
-            <input
-              value={courseTitleDe}
-              onChange={(event) => setCourseTitleDe(event.target.value)}
-              aria-label={`${t('title')} · ${t('de')}`} placeholder={`${t('title')} · ${t('de')}`}
-            />
-            <Button
-              disabled={
-                !courseProgramId ||
-                !courseSlug.trim() ||
-                !courseTitleEn.trim() ||
-                !courseTitleAr.trim() ||
-                !courseTitleDe.trim() ||
-                createCourse.isPending
-              }
-              onClick={() => createCourse.mutate()}
-            >
-              {t('createDraft')}
-            </Button>
-          </div>
-          {courses.isLoading ? (
-            <LoadingState label={messages.loading} />
-          ) : courses.isError ? (
-            <ErrorState messages={messages} onRetry={() => void courses.refetch()} />
-          ) : (courses.data?.length ?? 0) === 0 ? (
-            <EmptyState title={messages.academyNoCourses} description="" />
-          ) : (
-            <div className="data-table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>{t('title')}</th>
-                    <th>{t('program')}</th>
-                    <th>{messages.status}</th>
-                    <th>{messages.actions}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {courses.data?.map((course) => (
-                    <tr key={course.id}>
-                      <td>{course.translations.find(item => item.locale === locale)?.title || course.slug}</td>
-                      <td>{programTitle(course.programId)}</td>
-                      <td>{t(course.status)}</td>
-                      <td><Button variant="secondary" onClick={() => setEditingCourseId(course.id)}>{messages.viewDetails}</Button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-      )}
+      {tab === 'courses' && <CoursesPanel />}
+      {tab === 'programs' && <ProgramsPanel area={area} />}
     </div>
   )
 }

@@ -188,6 +188,8 @@ button {
 .academy-lead {font-size:18px;line-height:1.7;color:#475569;max-width:60ch;margin:16px 0 26px; }
 .academy-catalog-list {display:grid;gap:10px;margin-top:28px; }
 .academy-catalog-row {display:flex;justify-content:space-between;align-items:center;gap:24px;text-align:start;padding:23px 24px;background:white;border:1px solid #e0dcd2;border-radius:4px;color:#09152c; }
+.academy-catalog-row > span {flex:1;min-width:0; }
+.academy-catalog-cover {flex:none;width:96px;height:72px;object-fit:cover;border-radius:4px; }
 .academy-catalog-row:hover {border-color:#c59838;background:#fffdf8; }
 .academy-catalog-row strong {font-size:21px;display:block; }
 .academy-catalog-row small {font-size:15px;display:block;color:#475569;margin-top:6px; }

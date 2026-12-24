@@ -50,19 +50,31 @@ export class HomeFeaturedVideoService {
     return (await this.mediaStorage.save(file, type)).mediaUrl;
   }
 
-  /** What the app's home screen shows; null hides the card. */
-  async forHome(lang: string) {
+  /** The card in the shape the app's home screen reads; the app hides or replaces what is null. */
+  async forApp(lang: string) {
     const video = await this.find();
-    if (!video.isEnabled) return null;
     const text = (value: LocalizedText) => value[lang as keyof LocalizedText] || value.en || '';
     return {
       title: text(video.title),
       subtitle: text(video.subtitle),
       sourceText: text(video.sourceText),
-      // Until a video is uploaded, the app keeps getting the original link and bundled picture.
-      videoUrl: video.videoUrl ?? 'https://www.facebook.com/timotheusmission',
-      thumbnailUrl: video.thumbnailUrl ?? (video.videoUrl ? null : 'assets/images/academy_video_thumb.jpg'),
+      videoUrl: video.videoUrl,
+      thumbnailUrl: video.thumbnailUrl,
       academyLinkUrl: video.academyLinkUrl,
+      isEnabled: video.isEnabled,
+      updatedAt: video.updatedAt,
+    };
+  }
+
+  /** The card inside the full home response; null hides it. */
+  async forHome(lang: string) {
+    const { isEnabled, updatedAt: _updatedAt, ...card } = await this.forApp(lang);
+    if (!isEnabled) return null;
+    return {
+      ...card,
+      // Until a video is uploaded, the app keeps getting the original link and bundled picture.
+      videoUrl: card.videoUrl ?? 'https://www.facebook.com/timotheusmission',
+      thumbnailUrl: card.thumbnailUrl ?? (card.videoUrl ? null : 'assets/images/academy_video_thumb.jpg'),
     };
   }
 

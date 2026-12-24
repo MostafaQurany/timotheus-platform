@@ -99,6 +99,14 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: 'notifications',
+            HydrateFallback: RouteHydrateFallback,
+            lazy: async () => {
+              const { NotificationsPage } = await import('../features/notifications/pages/notifications-page')
+              return { element: <NotificationsPage /> }
+            },
+          },
+          {
             path: 'open-heavens',
             HydrateFallback: RouteHydrateFallback,
             lazy: async () => {

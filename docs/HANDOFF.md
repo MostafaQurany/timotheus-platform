@@ -79,8 +79,11 @@ timotheus-platform/ (this repo)
 - **Website:** Arabic, English and German; articles, devotionals, events, programs, contact, prayer requests and donation proofs; registration and application to the Academy.
 - **Dashboard:** users, admissions, students, courses and lessons, events, LightHouse links, Open Heavens, the AI assistant screens, the website editor and the inbox. It opens in Arabic.
 - **Two dashboards in one (built 2026-12-24, not on the live site yet):** `/dashboard` opens on a choice between Application (`/dashboard/app`) and Website (`/dashboard/website`), each with its own menu (`dashboard/src/app/areas.ts`). Users, admissions and courses are shared data and appear in both. Each side lists its own events; a new event starts on that side only, and removing one shown on both asks first. Articles, devotionals and Open Heavens texts are edited only in the website dashboard, because the Flutter app does not read them.
-- **App home video (built 2026-12-24, not on the live site yet):** Application → Promo video (`dashboard/src/features/home-promo`, taken from the separate `friends-of-timothy-admin` dashboard). It saves to `home_featured_video` through `/api/v1/admin/home/featured-video`, and the app gets it as `featuredVideo` in `GET /api/v1/home` (`null` when the card is switched off). The Flutter code on GitHub still shows a fixed picture there, so the app has to be updated to read it.
-- CI passes on `main`: unit tests, builds, import, 64 API checks, browser flows, the website editor and the Docker images.
+- **App home video (built 2026-12-24, not on the live site yet):** Application → Promo video (`dashboard/src/features/home-promo`, taken from the separate `friends-of-timothy-admin` dashboard). It saves to `home_featured_video` through `/api/v1/admin/home/featured-video`, and the app gets it as `featuredVideo` in `GET /api/v1/home` (`null` when the card is switched off). The newer Flutter branch `feature/notifications-module` reads the card from `GET /api/v1/home/featured-video?lang=`, which this API also serves; the app's `main` branch still shows a fixed picture.
+- **Course management (built 2026-12-24, not on the live site yet):** Academy → Courses (`courses-panel.tsx`, `course-editor.tsx`): search, filters, status totals, pages, cover picture, required-field messages, publish/unpublish and permanent delete with confirmation (a published course must be unpublished first), and lessons that can be ordered, published, edited and deleted. Academy → Programs edits the names and descriptions of the three fixed programs and where they appear. Courses created before the migration show no dates, because none were recorded.
+- **App notifications (built 2026-12-24, not on the live site yet):** Application → Notifications writes a draft in three languages and sends it to every app user (`src/modules/notifications`). The Flutter branch `feature/notifications-module` reads it from `GET /api/v1/notifications`. It is a list inside the app, not push messages, and people see only what was sent after they registered.
+- Both need migration `1798300000000`; run `npm run migration:run` locally, and keep `DB_MIGRATE_ON_START=true` on the live site.
+- CI passes on `main`: unit tests, builds, import, the API checks, browser flows, the website editor and the Docker images.
 
 ### Not finished or not verified
 1. **Editing and publishing on the live dashboard have not been tried.** They pass locally. The live check covered pages, media, the running version, access control and server logs from outside.
@@ -89,6 +92,8 @@ timotheus-platform/ (this repo)
 4. The two old events were imported without a start date, because the old site had no full date for them.
 5. AI answers and WhatsApp are not connected to a provider. They are off by default.
 6. Form labels, error messages and the page layout of the website are in the code, not in the dashboard.
+7. From the application dashboard specification, these have no backend and were not built: Books, App settings, the audit log, push or scheduled notifications, and creating new programs (the program types are fixed in the database and the app).
+8. The Flutter lesson screen shows the title, description and text only. It does not show the lesson's video or attachments, although the API sends them.
 
 ## 4. Remaining plan
 
@@ -96,7 +101,7 @@ timotheus-platform/ (this repo)
 2. Confirm with Mostafa that `JWT_ACCESS_SECRET` was rotated in hPanel after launch. If not, rotate it and restart the application. Everyone has to sign in again.
 3. Set the SMTP variables in hPanel, then test password recovery and registration on the live site.
 4. Set the dates of the two old events on the Events page.
-5. Point the Flutter app to `https://tma-academy.eu/api/v1` and test sign-in, admission, courses and lessons.
+5. Point the Flutter app to `https://tma-academy.eu/api/v1` and test sign-in, admission, courses and lessons. Merge its `feature/notifications-module` branch so the home video and notifications appear, and show lesson videos and attachments.
 
 ## 5. Releasing to the live site
 

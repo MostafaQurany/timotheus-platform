@@ -34,7 +34,9 @@ export type AcademyCourse = {
   displayOrder: number
   status: 'draft' | 'published' | 'archived'
   translations: AcademyTranslation[]
+  coverImage?: string | null
 }
+export type AcademyCourseRow = AcademyCourse & { lessonCount: number; publishedLessonCount: number; createdAt: string | null; updatedAt: string | null }
 export type AcademyLesson = { id: string; courseId: string; slug: string; displayOrder: number; status: AcademyCourse['status']; translations: AcademyTranslation[]; videoUrl?: string | null; attachments: string[] }
 export type AcademyTrack = {
   id: string
@@ -46,6 +48,7 @@ export type AcademyProgram = {
   id: string
   type: string
   title: Record<string, string>
+  description: Record<string, string>
   visibleOnWebsite: boolean
   visibleOnMobile: boolean
 }
@@ -79,7 +82,7 @@ export const academyApi = {
     return data.data.items
   },
   async listCourses() {
-    const { data } = await apiClient.get<{ success: boolean; data: AcademyCourse[] }>(
+    const { data } = await apiClient.get<{ success: boolean; data: AcademyCourseRow[] }>(
       '/admin/academy/courses',
     )
     return data.data
@@ -99,29 +102,36 @@ export const academyApi = {
   async updateProgramVisibility(id:string,input:{visibleOnWebsite:boolean;visibleOnMobile:boolean}) {
     await apiClient.patch(`/admin/academy/courses/programs/${id}/visibility`,input)
   },
-  async createCourse(input: {
-    programId: string
-    trackId?: string
-    slug: string
-    displayOrder: number
-    status: 'draft' | 'published'
-    instructorName?: string
-    translations: Array<{
-      locale: 'en' | 'ar' | 'de'
-      title: string
-      shortDescription?: string
-      description?: string
-    }>
-  }) {
-    const { data } = await apiClient.post<{ success: boolean; data: unknown }>(
-      '/admin/academy/courses',
-      input,
-    )
-    return data.data
+  async updateProgram(id: string, input: Pick<AcademyProgram, 'title' | 'description'>) {
+    await apiClient.patch(`/admin/academy/courses/programs/${id}`, input)
+  },
+  async createCourse(input: Omit<AcademyCourse, 'id'>) {
+    const { data } = await apiClient.post<{ success: boolean; data: [{ id: string }] }>('/admin/academy/courses', input)
+    return data.data[0].id
   },
   async updateCourse(input: AcademyCourse) {
     const { id, ...payload } = input
     await apiClient.patch(`/admin/academy/courses/${id}`, payload)
+  },
+  async setCourseStatus(id: string, status: AcademyCourse['status']) {
+    await apiClient.patch(`/admin/academy/courses/${id}/status`, { status })
+  },
+  async deleteCourse(id: string) {
+    await apiClient.delete(`/admin/academy/courses/${id}`)
+  },
+  async uploadCover(file: File) {
+    const form = new FormData()
+    form.set('file', file)
+    return (await apiClient.post<{ data: { mediaUrl: string } }>('/admin/academy/website/media', form, { timeout: 600_000 })).data.data.mediaUrl
+  },
+  async setLessonStatus(id: string, status: AcademyLesson['status']) {
+    await apiClient.patch(`/admin/academy/lessons/${id}/status`, { status })
+  },
+  async deleteLesson(id: string) {
+    await apiClient.delete(`/admin/academy/lessons/${id}`)
+  },
+  async reorderLessons(courseId: string, lessonIds: string[]) {
+    await apiClient.patch(`/admin/academy/courses/${courseId}/lessons/reorder`, { lessonIds })
   },
   async listLessons(courseId: string) {
     const { data } = await apiClient.get<{ success: boolean; data: AcademyLesson[] }>(`/admin/academy/courses/${courseId}/lessons`)

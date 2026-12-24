@@ -1,7 +1,7 @@
-import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, IsUrl, Matches, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsOptional, IsString, IsUUID, IsUrl, Matches, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { DataSource } from 'typeorm';
 import { randomUUID } from 'node:crypto';
 import { AdminRolesGuard } from '../../common/guards/admin-roles.guard';
@@ -26,6 +26,7 @@ class CourseDto {
   @IsOptional() @IsUUID() trackId?: string;
   @IsString() @MaxLength(120) @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/) slug: string;
   @IsOptional() @IsString() @MaxLength(150) instructorName?: string;
+  @IsOptional() @IsUrl({ protocols: ['https', 'http'], require_protocol: true, require_tld: false }) @MaxLength(2048) coverImage?: string | null;
   @IsInt() @Min(0) displayOrder: number;
   @IsIn(['draft', 'published', 'archived']) status: string;
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(3) @ValidateNested({ each: true }) @Type(() => TranslationDto) translations: TranslationDto[];
@@ -42,13 +43,33 @@ class VisibilityDto {
   @IsBoolean() visibleOnWebsite: boolean;
   @IsBoolean() visibleOnMobile: boolean;
 }
+class ContentStatusDto {
+  @IsIn(['draft', 'published', 'archived']) status: string;
+}
+class ReorderDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @ArrayUnique() @IsUUID(undefined, { each: true }) lessonIds: string[];
+}
+class ProgramTitleDto {
+  @IsString() @MinLength(1) @MaxLength(200) en: string;
+  @IsString() @MinLength(1) @MaxLength(200) ar: string;
+  @IsString() @MinLength(1) @MaxLength(200) de: string;
+}
+class ProgramDescriptionDto {
+  @IsString() @MaxLength(4000) en: string;
+  @IsString() @MaxLength(4000) ar: string;
+  @IsString() @MaxLength(4000) de: string;
+}
+class ProgramDto {
+  @IsDefined() @ValidateNested() @Type(() => ProgramTitleDto) title: ProgramTitleDto;
+  @IsDefined() @ValidateNested() @Type(() => ProgramDescriptionDto) description: ProgramDescriptionDto;
+}
 class StatusDto {
   @IsIn(['active', 'deactivated']) status: string;
 }
 
 const admissionFields = 'a.id, a.user_id AS "userId", a.status, a.applicant_note AS "applicantNote", a.reviewer_id AS "reviewerId", a.review_note AS "reviewNote", a.reviewed_at AS "reviewedAt", a.created_at AS "createdAt"';
 const studentFields = 's.id, s.user_id AS "userId", s.student_number AS "studentNumber", s.status, s.approved_at AS "approvedAt"';
-const courseFields = 'c.id, c.program_id AS "programId", c.track_id AS "trackId", c.slug, c.instructor_name AS "instructorName", c.display_order AS "displayOrder", c.status, c.translations';
+const courseFields = 'c.id, c.program_id AS "programId", c.track_id AS "trackId", c.slug, c.instructor_name AS "instructorName", c.display_order AS "displayOrder", c.status, c.translations, c.cover_image AS "coverImage"';
 const lessonFields = 'l.id, l.course_id AS "courseId", l.slug, l.display_order AS "displayOrder", l.status, l.translations, l.video_url AS "videoUrl", l.attachments';
 function hydrateRows(data: unknown): unknown {
   if (Array.isArray(data)) return data.map(hydrateRows);
@@ -57,6 +78,7 @@ function hydrateRows(data: unknown): unknown {
   for (const key of ['translations','attachments','title','user','applicant']) {
     if (typeof row[key] === 'string') row[key] = JSON.parse(row[key] as string);
   }
+  for (const key of ['lessonCount','publishedLessonCount']) if (row[key] != null) row[key] = Number(row[key]);
   if (Array.isArray(row.items)) row.items = row.items.map(hydrateRows);
   if (row.activeEnrollmentCount != null) row.activeEnrollmentCount = Number(row.activeEnrollmentCount);
   return row;
@@ -72,6 +94,16 @@ function channelColumn(channel: string = 'mobile') {
 function validateTranslations(translations: TranslationDto[]) {
   if (new Set(translations.map(item => item.locale)).size !== translations.length || translations.some(item => !item.title.trim())) {
     throw new BadRequestException('Translations need unique languages and non-empty titles');
+  }
+}
+
+/** The short address is unique inside its program (courses) or course (lessons). */
+async function uniqueSlug<T>(save: Promise<T>): Promise<T> {
+  try {
+    return await save;
+  } catch (error) {
+    if ((error as { code?: string }).code === 'ER_DUP_ENTRY') throw new ConflictException('This short address is already used');
+    throw error;
   }
 }
 
@@ -205,6 +237,13 @@ export class AdminAcademyLearningController {
     return success(null);
   }
 
+  @Patch('courses/programs/:id')
+  async updateProgram(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ProgramDto) {
+    const result = await this.db.getRepository(ProgramEntity).update(id, { title: { ...dto.title }, description: { ...dto.description } });
+    if (!result.affected) throw new NotFoundException('Program not found');
+    return success(null);
+  }
+
   @Get('courses/tracks')
   async tracks() {
     return success(await this.db.query('SELECT id, program_id AS "programId", slug, title FROM academy_tracks ORDER BY slug'));
@@ -212,15 +251,18 @@ export class AdminAcademyLearningController {
 
   @Get('courses')
   async courses() {
-    return success(await this.db.query(`SELECT ${courseFields} FROM academy_courses c ORDER BY c.display_order, c.slug`));
+    return success(await this.db.query(`SELECT ${courseFields}, c.created_at AS "createdAt", c.updated_at AS "updatedAt",
+      (SELECT COUNT(*) FROM academy_lessons l WHERE l.course_id = c.id) AS "lessonCount",
+      (SELECT COUNT(*) FROM academy_lessons l WHERE l.course_id = c.id AND l.status = 'published') AS "publishedLessonCount"
+      FROM academy_courses c ORDER BY c.display_order, c.slug`));
   }
 
   @Post('courses')
   async createCourse(@Body() dto: CourseDto) {
     await this.validateCourse(dto);
     const id = randomUUID();
-    await this.db.query(`INSERT INTO academy_courses(id,program_id, track_id, slug, instructor_name, display_order, status, translations)
-      VALUES (?,?,?,?,?,?,?,?)`, [id,dto.programId, dto.trackId ?? null, dto.slug, dto.instructorName ?? null, dto.displayOrder, dto.status, JSON.stringify(dto.translations)]);
+    await uniqueSlug(this.db.query(`INSERT INTO academy_courses(id,program_id, track_id, slug, instructor_name, cover_image, display_order, status, translations, created_at, updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,NOW(6),NOW(6))`, [id,dto.programId, dto.trackId ?? null, dto.slug, dto.instructorName ?? null, dto.coverImage || null, dto.displayOrder, dto.status, JSON.stringify(dto.translations)]));
     return success([{id}]);
   }
 
@@ -228,9 +270,29 @@ export class AdminAcademyLearningController {
   async updateCourse(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CourseDto) {
     if (!(await this.db.query('SELECT id FROM academy_courses WHERE id = ?', [id])).length) throw new NotFoundException();
     await this.validateCourse(dto);
-    await this.db.query(`UPDATE academy_courses SET program_id=?, track_id=?, slug=?, instructor_name=?, display_order=?, status=?, translations=? WHERE id=?`,
-      [dto.programId, dto.trackId ?? null, dto.slug, dto.instructorName ?? null, dto.displayOrder, dto.status, JSON.stringify(dto.translations), id]);
+    await uniqueSlug(this.db.query(`UPDATE academy_courses SET program_id=?, track_id=?, slug=?, instructor_name=?, cover_image=?, display_order=?, status=?, translations=?, updated_at=NOW(6) WHERE id=?`,
+      [dto.programId, dto.trackId ?? null, dto.slug, dto.instructorName ?? null, dto.coverImage || null, dto.displayOrder, dto.status, JSON.stringify(dto.translations), id]));
     return success(null);
+  }
+
+  @Patch('courses/:id/status')
+  async courseStatus(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ContentStatusDto) {
+    await this.requireRow('academy_courses', id);
+    await this.db.query('UPDATE academy_courses SET status=?, updated_at=NOW(6) WHERE id=?', [dto.status, id]);
+    return success(null);
+  }
+
+  /** Permanent, with all lessons; a published course has to be unpublished first. */
+  @Delete('courses/:id')
+  async deleteCourse(@Param('id', ParseUUIDPipe) id: string) {
+    await this.requireRow('academy_courses', id);
+    const result = await this.db.query(`DELETE FROM academy_courses WHERE id = ? AND status <> 'published'`, [id]);
+    if (!result.affectedRows) throw new ConflictException('Unpublish the course before deleting it');
+    return success(null);
+  }
+
+  private async requireRow(table: 'academy_courses' | 'academy_lessons', id: string) {
+    if (!(await this.db.query(`SELECT id FROM ${table} WHERE id = ?`, [id])).length) throw new NotFoundException();
   }
 
   private async validateCourse(dto: CourseDto) {
@@ -249,17 +311,44 @@ export class AdminAcademyLearningController {
     validateTranslations(dto.translations);
     if (!(await this.db.query('SELECT id FROM academy_courses WHERE id = ?', [id])).length) throw new NotFoundException();
     const lessonId = randomUUID();
-    await this.db.query(`INSERT INTO academy_lessons(id,course_id, slug, display_order, status, translations, video_url, attachments)
-      VALUES (?,?,?,?,?,?,?,?)`, [lessonId,id, dto.slug, dto.displayOrder, dto.status, JSON.stringify(dto.translations), dto.videoUrl ?? null, JSON.stringify(dto.attachments ?? [])]);
+    await uniqueSlug(this.db.query(`INSERT INTO academy_lessons(id,course_id, slug, display_order, status, translations, video_url, attachments)
+      VALUES (?,?,?,?,?,?,?,?)`, [lessonId,id, dto.slug, dto.displayOrder, dto.status, JSON.stringify(dto.translations), dto.videoUrl ?? null, JSON.stringify(dto.attachments ?? [])]));
     return success([{id:lessonId}]);
+  }
+
+  @Patch('courses/:id/lessons/reorder')
+  async reorderLessons(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ReorderDto) {
+    return this.db.transaction(async manager => {
+      const rows: { id: string }[] = await manager.query('SELECT id FROM academy_lessons WHERE course_id = ? FOR UPDATE', [id]);
+      const sent = new Set(dto.lessonIds);
+      if (rows.length !== sent.size || rows.some(row => !sent.has(row.id))) throw new ConflictException('The lessons of this course changed; reload and try again');
+      for (const [position, lessonId] of dto.lessonIds.entries()) {
+        await manager.query('UPDATE academy_lessons SET display_order = ? WHERE id = ?', [position, lessonId]);
+      }
+      return success(null);
+    });
   }
 
   @Patch('lessons/:id')
   async updateLesson(@Param('id', ParseUUIDPipe) id: string, @Body() dto: LessonDto) {
     validateTranslations(dto.translations);
     if (!(await this.db.query('SELECT id FROM academy_lessons WHERE id = ?', [id])).length) throw new NotFoundException();
-    await this.db.query(`UPDATE academy_lessons SET slug=?, display_order=?, status=?, translations=?, video_url=?, attachments=? WHERE id=?`,
-      [dto.slug, dto.displayOrder, dto.status, JSON.stringify(dto.translations), dto.videoUrl ?? null, JSON.stringify(dto.attachments ?? []), id]);
+    await uniqueSlug(this.db.query(`UPDATE academy_lessons SET slug=?, display_order=?, status=?, translations=?, video_url=?, attachments=? WHERE id=?`,
+      [dto.slug, dto.displayOrder, dto.status, JSON.stringify(dto.translations), dto.videoUrl ?? null, JSON.stringify(dto.attachments ?? []), id]));
+    return success(null);
+  }
+
+  @Patch('lessons/:id/status')
+  async lessonStatus(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ContentStatusDto) {
+    await this.requireRow('academy_lessons', id);
+    await this.db.query('UPDATE academy_lessons SET status=? WHERE id=?', [dto.status, id]);
+    return success(null);
+  }
+
+  @Delete('lessons/:id')
+  async deleteLesson(@Param('id', ParseUUIDPipe) id: string) {
+    await this.requireRow('academy_lessons', id);
+    await this.db.query('DELETE FROM academy_lessons WHERE id = ?', [id]);
     return success(null);
   }
 }

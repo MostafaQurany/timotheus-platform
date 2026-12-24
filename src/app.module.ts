@@ -31,6 +31,7 @@ import { AiPromptVersionEntity } from './modules/ai-assistant/entities/ai-prompt
 import { AiWhatsappContactEntity } from './modules/ai-assistant/entities/ai-whatsapp-contact.entity';
 import { AiWebhookEventEntity } from './modules/ai-assistant/entities/ai-webhook-event.entity';
 import { OpenHeavensModule } from './modules/open-heavens/open-heavens.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { UsersModule } from './modules/users/users.module';
 import { BibleModule } from './modules/bible/bible.module';
 import { BibleTranslationEntity } from './modules/bible/entities/bible-translation.entity';
@@ -95,6 +96,7 @@ import {
     UsersModule,
     BibleModule,
     AcademyModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}
