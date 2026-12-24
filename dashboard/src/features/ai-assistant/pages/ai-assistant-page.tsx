@@ -22,6 +22,7 @@ import { toast } from 'sonner'
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
 import { useLocale } from '../../../i18n/use-locale'
+import { getApiErrorDetail } from '../../../lib/axios'
 import { aiAssistantApi } from '../api/ai-assistant.api'
 import { aiAssistantMessages } from '../messages'
 import type {
@@ -274,7 +275,7 @@ export function AiAssistantPage() {
       toast.success(copy.saveSuccess)
       await invalidateAi()
     },
-    onError: () => toast.error(copy.saveFailed),
+    onError: (error) => toast.error(copy.saveFailed, { description: getApiErrorDetail(error) }),
   })
   const uploadMutation = useMutation({
     mutationFn: (form: FormData) => aiAssistantApi.uploadKnowledge(form),
@@ -284,21 +285,21 @@ export function AiAssistantPage() {
       setUploadTitle('')
       await invalidateAi()
     },
-    onError: () => toast.error(copy.uploadFailed),
+    onError: (error) => toast.error(copy.uploadFailed, { description: getApiErrorDetail(error) }),
   })
   const processMutation = useMutation({
     mutationFn: (id: string) => aiAssistantApi.processKnowledge(id),
     onSuccess: async () => {
       await invalidateAi()
     },
-    onError: () => toast.error(copy.loadFailed),
+    onError: (error) => toast.error(copy.loadFailed, { description: getApiErrorDetail(error) }),
   })
   const publishMutation = useMutation({
     mutationFn: (id: string) => aiAssistantApi.publishKnowledge(id),
     onSuccess: async () => {
       await invalidateAi()
     },
-    onError: () => toast.error(copy.loadFailed),
+    onError: (error) => toast.error(copy.loadFailed, { description: getApiErrorDetail(error) }),
   })
   const archiveMutation = useMutation({
     mutationFn: (id: string) => aiAssistantApi.archiveKnowledge(id),
@@ -306,7 +307,7 @@ export function AiAssistantPage() {
       setSelectedDocumentId(null)
       await invalidateAi()
     },
-    onError: () => toast.error(copy.loadFailed),
+    onError: (error) => toast.error(copy.loadFailed, { description: getApiErrorDetail(error) }),
   })
   const metadataMutation = useMutation({
     mutationFn: ({
@@ -328,7 +329,7 @@ export function AiAssistantPage() {
         })
       }
     },
-    onError: () => toast.error(copy.loadFailed),
+    onError: (error) => toast.error(copy.loadFailed, { description: getApiErrorDetail(error) }),
   })
   const promptMutation = useMutation({
     mutationFn: async () => {
@@ -346,7 +347,7 @@ export function AiAssistantPage() {
       toast.success(copy.promptSuccess)
       await invalidateAi()
     },
-    onError: () => toast.error(copy.promptFailed),
+    onError: (error) => toast.error(copy.promptFailed, { description: getApiErrorDetail(error) }),
   })
   const publishPromptMutation = useMutation({
     mutationFn: (id: string) => aiAssistantApi.publishPrompt(id),
@@ -354,7 +355,7 @@ export function AiAssistantPage() {
       toast.success(copy.promptSuccess)
       await invalidateAi()
     },
-    onError: () => toast.error(copy.promptFailed),
+    onError: (error) => toast.error(copy.promptFailed, { description: getApiErrorDetail(error) }),
   })
   const rollbackPromptMutation = useMutation({
     mutationFn: (id: string) => aiAssistantApi.rollbackPrompt(id),
@@ -366,7 +367,7 @@ export function AiAssistantPage() {
       toast.success(copy.promptSuccess)
       await invalidateAi()
     },
-    onError: () => toast.error(copy.promptFailed),
+    onError: (error) => toast.error(copy.promptFailed, { description: getApiErrorDetail(error) }),
   })
   const whatsappRetryMutation = useMutation({
     mutationFn: (id: string) => aiAssistantApi.retryWhatsappEvent(id),
@@ -374,7 +375,7 @@ export function AiAssistantPage() {
       toast.success(copy.retrySuccess)
       await invalidateAi()
     },
-    onError: () => toast.error(copy.retryFailed),
+    onError: (error) => toast.error(copy.retryFailed, { description: getApiErrorDetail(error) }),
   })
 
   const currentSectionQuery = useMemo(() => {

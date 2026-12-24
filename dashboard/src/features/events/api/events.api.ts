@@ -40,7 +40,12 @@ async function uploadMedia(file: File) {
   return response.data
 }
 
-export const eventMediaApi = { upload: uploadMedia }
+async function previewMedia(filename: string) {
+  const response = await apiClient.get<Blob>(`/admin/events/media/${filename}`, { responseType: 'blob' })
+  return response.data
+}
+
+export const eventMediaApi = { upload: uploadMedia, preview: previewMedia }
 
 export const eventsApi = {
   async list(query: EventListQuery) {

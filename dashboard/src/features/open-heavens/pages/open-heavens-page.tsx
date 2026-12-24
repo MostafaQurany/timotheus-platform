@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
 import { useLocale } from '../../../i18n/use-locale'
+import { getApiErrorDetail } from '../../../lib/axios'
 import { openHeavensApi } from '../api/open-heavens.api'
 import type {
   LocalizedText,
@@ -33,7 +34,7 @@ const copy = {
     timezone: 'Timezone', location: 'Location', meetingLink: 'Zoom / registration link', meetingLinkHelp: 'Optional. Add a Zoom, meeting, or registration URL for attendees.', meetingLinkPlaceholder: 'https://zoom.us/... or https://example.org/register', joiningLink: 'Joining link',
     joiningInstructions: 'Joining instructions', additional: 'Additional information', instructions: 'Additional instructions',
     date: 'Meeting date', startTime: 'Start time', endTime: 'End time', order: 'Display order',
-    imageUrl: 'Group image URL', status: 'Status', noRecords: 'No records have been created.',
+    imageUrl: 'Group image URL', status: 'Status', noRecords: 'No records have been created.', saved: 'Saved', saveFailed: 'Not saved', actionFailed: 'The action failed',
   },
   ar: {
     title: 'السماوات المفتوحة', subtitle: 'إدارة جداول الصلاة ومجموعات الصلاة واللقاءات.',
@@ -46,7 +47,7 @@ const copy = {
     timezone: 'المنطقة الزمنية', location: 'الموقع', meetingLink: 'رابط Zoom أو التسجيل', meetingLinkHelp: 'اختياري. أضف رابط Zoom أو الاجتماع أو التسجيل ليتمكن الحضور من الانضمام.', meetingLinkPlaceholder: 'https://zoom.us/... أو https://example.org/register', joiningLink: 'رابط الانضمام',
     joiningInstructions: 'تعليمات الانضمام', additional: 'معلومات إضافية', instructions: 'تعليمات إضافية',
     date: 'تاريخ اللقاء', startTime: 'وقت البدء', endTime: 'وقت الانتهاء', order: 'ترتيب العرض',
-    imageUrl: 'رابط صورة المجموعة', status: 'الحالة', noRecords: 'لا توجد سجلات.',
+    imageUrl: 'رابط صورة المجموعة', status: 'الحالة', noRecords: 'لا توجد سجلات.', saved: 'تم الحفظ', saveFailed: 'لم يتم الحفظ', actionFailed: 'لم يتم تنفيذ الإجراء',
   },
   de: {
     title: 'Offener Himmel', subtitle: 'Gebetspläne, Gebetsgruppen und Gebetsversammlungen verwalten.',
@@ -59,9 +60,16 @@ const copy = {
     timezone: 'Zeitzone', location: 'Ort', meetingLink: 'Zoom- oder Anmeldelink', meetingLinkHelp: 'Optional. Füge einen Zoom-, Meeting- oder Anmeldelink für Teilnehmende hinzu.', meetingLinkPlaceholder: 'https://zoom.us/... oder https://example.org/register', joiningLink: 'Beitrittslink',
     joiningInstructions: 'Beitrittsanleitung', additional: 'Zusatzinformationen', instructions: 'Zusätzliche Hinweise',
     date: 'Versammlungsdatum', startTime: 'Startzeit', endTime: 'Endzeit', order: 'Anzeigereihenfolge',
-    imageUrl: 'Gruppenbild-URL', status: 'Status', noRecords: 'Keine Einträge vorhanden.',
+    imageUrl: 'Gruppenbild-URL', status: 'Status', noRecords: 'Keine Einträge vorhanden.', saved: 'Gespeichert', saveFailed: 'Nicht gespeichert', actionFailed: 'Aktion fehlgeschlagen',
   },
 }
+
+const defaultTimezone = 'Africa/Cairo'
+const editableFields = {
+  schedule: ['prayerDay', 'prayerTime', 'timezone', 'location', 'meetingLink', 'instructions', 'displayOrder'],
+  group: ['imageUrl', 'joiningLink', 'joiningInstructions', 'additionalInformation', 'displayOrder'],
+  meeting: ['meetingDate', 'startTime', 'endTime', 'timezone', 'location', 'meetingLink', 'instructions', 'displayOrder'],
+} as const
 
 function emptyLocalized(): LocalizedText { return { en: '', ar: '', de: '' } }
 function localized(value: LocalizedText | null | undefined, locale: 'en' | 'ar' | 'de') {
@@ -80,29 +88,29 @@ export function OpenHeavensPage() {
   const meetings = useQuery({ queryKey: ['open-heavens', 'meetings'], queryFn: openHeavensApi.meetings })
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['open-heavens'] })
 
+  const onSaved = () => { toast.success(t.saved); setEditor(null); void refresh() }
+  const onSaveFailed = (error: unknown) => toast.error(t.saveFailed, { description: getApiErrorDetail(error) })
+  const attempt = async (action: () => Promise<unknown>) => {
+    try { await action() } catch (error) { toast.error(t.actionFailed, { description: getApiErrorDetail(error) }) }
+    await refresh()
+  }
+
   const scheduleMutation = useMutation({ mutationFn: (input: { id?: string; data: Partial<PrayerSchedule> }) =>
     input.id ? openHeavensApi.updateSchedule(input.id, input.data) : openHeavensApi.createSchedule(input.data),
-    onSuccess: () => { toast.success(t.save); setEditor(null); void refresh() } })
+    onSuccess: onSaved, onError: onSaveFailed })
   const groupMutation = useMutation({ mutationFn: (input: { id?: string; data: Partial<PrayerGroup> }) =>
     input.id ? openHeavensApi.updateGroup(input.id, input.data) : openHeavensApi.createGroup(input.data),
-    onSuccess: () => { toast.success(t.save); setEditor(null); void refresh() } })
+    onSuccess: onSaved, onError: onSaveFailed })
   const meetingMutation = useMutation({ mutationFn: (input: { id?: string; data: Partial<PrayerMeeting> }) =>
     input.id ? openHeavensApi.updateMeeting(input.id, input.data) : openHeavensApi.createMeeting(input.data),
-    onSuccess: () => { toast.success(t.save); setEditor(null); void refresh() } })
+    onSuccess: onSaved, onError: onSaveFailed })
 
   const remove = async (kind: 'schedule' | 'group' | 'meeting', id: string) => {
     if (!window.confirm(t.delete)) return
-    if (kind === 'schedule') await openHeavensApi.deleteSchedule(id)
-    if (kind === 'group') await openHeavensApi.deleteGroup(id)
-    if (kind === 'meeting') await openHeavensApi.deleteMeeting(id)
-    await refresh()
+    await attempt(() => kind === 'schedule' ? openHeavensApi.deleteSchedule(id) : kind === 'group' ? openHeavensApi.deleteGroup(id) : openHeavensApi.deleteMeeting(id))
   }
-  const setStatus = async (kind: 'schedule' | 'group' | 'meeting', id: string, status: string) => {
-    if (kind === 'schedule') await openHeavensApi.scheduleStatus(id, status)
-    if (kind === 'group') await openHeavensApi.groupStatus(id, status)
-    if (kind === 'meeting') await openHeavensApi.meetingStatus(id, status)
-    await refresh()
-  }
+  const setStatus = (kind: 'schedule' | 'group' | 'meeting', id: string, status: string) =>
+    attempt(() => kind === 'schedule' ? openHeavensApi.scheduleStatus(id, status) : kind === 'group' ? openHeavensApi.groupStatus(id, status) : openHeavensApi.meetingStatus(id, status))
 
   return (
     <div className="open-heavens-page" dir={direction}>
@@ -132,7 +140,7 @@ export function OpenHeavensPage() {
         <Card className="oh-panel">
           <div className="oh-panel-header"><h2>{t.schedules}</h2><Button onClick={() => setEditor({ kind: 'schedule', item: null })}><Plus size={16}/>{t.create}</Button></div>
           <div className="oh-table-wrap"><table className="oh-table"><thead><tr><th>{t.titleLabel}</th><th>{t.prayerDay}</th><th>{t.prayerTime}</th><th>{t.location}</th><th>{t.status}</th><th></th></tr></thead>
-            <tbody>{(schedules.data ?? []).map((item) => <tr key={item.id}><td>{localized(item.title, locale)}</td><td>{item.prayerDay}</td><td>{item.prayerTime}</td><td>{localized(item.location, locale)}</td><td><Status status={item.status}/></td><td><div className="oh-actions"><Button variant="secondary" onClick={() => setEditor({ kind:'schedule', item })}><Pencil size={14}/>{t.edit}</Button><Button variant="secondary" onClick={() => setStatus('schedule', item.id, item.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED')}>{item.status === 'PUBLISHED' ? t.hide : t.publish}</Button>            <Button variant="secondary" onClick={() => void remove('schedule', item.id)}><Trash2 size={14}/></Button></div></td></tr>)}</tbody>
+            <tbody>{(schedules.data ?? []).map((item) => <tr key={item.id}><td>{localized(item.title, locale)}</td><td>{item.prayerDay}</td><td>{item.prayerTime}</td><td>{localized(item.location, locale)}</td><td><Status status={item.status}/></td><td><div className="oh-actions"><Button variant="secondary" onClick={() => setEditor({ kind:'schedule', item })}><Pencil size={14}/>{t.edit}</Button><Button variant="secondary" onClick={() => setStatus('schedule', item.id, item.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED')}>{item.status === 'PUBLISHED' ? t.hide : t.publish}</Button>            <Button variant="secondary" aria-label={t.delete} title={t.delete} onClick={() => void remove('schedule', item.id)}><Trash2 size={14}/></Button></div></td></tr>)}</tbody>
           </table>{schedules.data?.length === 0 && <p>{t.noRecords}</p>}</div>
         </Card>
       )}
@@ -141,7 +149,7 @@ export function OpenHeavensPage() {
         <Card className="oh-panel">
           <div className="oh-panel-header"><h2>{t.groups}</h2><Button onClick={() => setEditor({ kind: 'group', item: null })}><Plus size={16}/>{t.create}</Button></div>
           <div className="oh-table-wrap"><table className="oh-table"><thead><tr><th>{t.name}</th><th>{t.joiningLink}</th><th>{t.status}</th><th></th></tr></thead>
-            <tbody>{(groups.data ?? []).map((item) => <tr key={item.id}><td>{localized(item.name, locale)}</td><td>{item.joiningLink ? '✓' : '—'}</td><td><Status status={item.status}/></td><td><div className="oh-actions"><Button variant="secondary" onClick={() => setEditor({ kind:'group', item })}><Pencil size={14}/>{t.edit}</Button><Button variant="secondary" onClick={() => setStatus('group', item.id, item.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED')}>{item.status === 'PUBLISHED' ? t.hide : t.publish}</Button>            <Button variant="secondary" onClick={() => void remove('group', item.id)}><Trash2 size={14}/></Button></div></td></tr>)}</tbody>
+            <tbody>{(groups.data ?? []).map((item) => <tr key={item.id}><td>{localized(item.name, locale)}</td><td>{item.joiningLink ? '✓' : '—'}</td><td><Status status={item.status}/></td><td><div className="oh-actions"><Button variant="secondary" onClick={() => setEditor({ kind:'group', item })}><Pencil size={14}/>{t.edit}</Button><Button variant="secondary" onClick={() => setStatus('group', item.id, item.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED')}>{item.status === 'PUBLISHED' ? t.hide : t.publish}</Button>            <Button variant="secondary" aria-label={t.delete} title={t.delete} onClick={() => void remove('group', item.id)}><Trash2 size={14}/></Button></div></td></tr>)}</tbody>
           </table>{groups.data?.length === 0 && <p>{t.noRecords}</p>}</div>
         </Card>
       )}
@@ -150,12 +158,12 @@ export function OpenHeavensPage() {
         <Card className="oh-panel">
           <div className="oh-panel-header"><h2>{t.meetings}</h2><Button onClick={() => setEditor({ kind: 'meeting', item: null })}><Plus size={16}/>{t.create}</Button></div>
           <div className="oh-table-wrap"><table className="oh-table"><thead><tr><th>{t.titleLabel}</th><th>{t.date}</th><th>{t.startTime}</th><th>{t.location}</th><th>{t.status}</th><th></th></tr></thead>
-            <tbody>{(meetings.data ?? []).map((item) => <tr key={item.id}><td>{localized(item.title, locale)}</td><td>{item.meetingDate}</td><td>{item.startTime}</td><td>{localized(item.location, locale)}</td><td><Status status={item.status}/></td><td><div className="oh-actions"><Button variant="secondary" onClick={() => setEditor({ kind:'meeting', item })}><Pencil size={14}/>{t.edit}</Button>{item.status !== 'CANCELLED' && <Button variant="secondary" onClick={() => setStatus('meeting', item.id, 'CANCELLED')}>{t.cancel}</Button>}            <Button variant="secondary" onClick={() => void remove('meeting', item.id)}><Trash2 size={14}/></Button></div></td></tr>)}</tbody>
+            <tbody>{(meetings.data ?? []).map((item) => <tr key={item.id}><td>{localized(item.title, locale)}</td><td>{item.meetingDate}</td><td>{item.startTime}</td><td>{localized(item.location, locale)}</td><td><Status status={item.status}/></td><td><div className="oh-actions"><Button variant="secondary" onClick={() => setEditor({ kind:'meeting', item })}><Pencil size={14}/>{t.edit}</Button>{['DRAFT', 'HIDDEN', 'PUBLISHED'].includes(item.status) && <Button variant="secondary" onClick={() => setStatus('meeting', item.id, item.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED')}>{item.status === 'PUBLISHED' ? t.hide : t.publish}</Button>}{item.status !== 'CANCELLED' && <Button variant="secondary" onClick={() => setStatus('meeting', item.id, 'CANCELLED')}>{t.cancel}</Button>}            <Button variant="secondary" aria-label={t.delete} title={t.delete} onClick={() => void remove('meeting', item.id)}><Trash2 size={14}/></Button></div></td></tr>)}</tbody>
           </table>{meetings.data?.length === 0 && <p>{t.noRecords}</p>}</div>
         </Card>
       )}
 
-      {editor && <EditorModal editor={editor} t={t} onClose={() => setEditor(null)} onSchedule={(id, data) => scheduleMutation.mutate({ id, data })} onGroup={(id, data) => groupMutation.mutate({ id, data })} onMeeting={(id, data) => meetingMutation.mutate({ id, data })}/>}
+      {editor && <EditorModal editor={editor} t={t} saving={scheduleMutation.isPending || groupMutation.isPending || meetingMutation.isPending} onClose={() => setEditor(null)} onSchedule={(id, data) => scheduleMutation.mutate({ id, data })} onGroup={(id, data) => groupMutation.mutate({ id, data })} onMeeting={(id, data) => meetingMutation.mutate({ id, data })}/>}
     </div>
   )
 }
@@ -165,6 +173,7 @@ function Status({ status }: { status: string }) { return <span className={`oh-st
 function EditorModal({
   editor,
   t,
+  saving,
   onClose,
   onSchedule,
   onGroup,
@@ -172,6 +181,7 @@ function EditorModal({
 }: {
   editor: Exclude<Editor, null>
   t: (typeof copy)['en']
+  saving: boolean
   onClose: () => void
   onSchedule: (id: string | undefined, data: Partial<PrayerSchedule>) => void
   onGroup: (id: string | undefined, data: Partial<PrayerGroup>) => void
@@ -181,10 +191,10 @@ function EditorModal({
     editor.item?.status ?? (editor.kind === 'meeting' ? 'DRAFT' : 'DRAFT'),
   )
   const [common, setCommon] = useState<Record<string, unknown>>(() => {
-    if (editor.kind === 'schedule' && editor.item) return { ...editor.item }
-    if (editor.kind === 'group' && editor.item) return { ...editor.item }
-    if (editor.kind === 'meeting' && editor.item) return { ...editor.item }
-    return {}
+    const item = editor.item as Record<string, unknown> | null
+    // Only the fields this form edits: the API refuses ids, dates and authors.
+    if (item) return Object.fromEntries(editableFields[editor.kind].map((key) => [key, item[key]]))
+    return editor.kind === 'group' ? {} : { timezone: defaultTimezone }
   })
   const [localized, setLocalized] = useState<LocalizedText>(() => {
     if (editor.kind === 'schedule') return { ...emptyLocalized(), ...editor.item?.title }
@@ -238,13 +248,13 @@ function EditorModal({
               <LocalizedFields title={t.description} value={description} onChange={setDescription} t={t}/>
               <label>{t.prayerDay}<input value={String(common.prayerDay ?? '')} onChange={(e) => setField('prayerDay', e.target.value)} required/></label>
               <label>{t.prayerTime}<input type="time" value={String(common.prayerTime ?? '')} onChange={(e) => setField('prayerTime', e.target.value)} required/></label>
-              <label>{t.timezone}<input value={String(common.timezone ?? 'Africa/Cairo')} onChange={(e) => setField('timezone', e.target.value)} required/></label>
+              <label>{t.timezone}<input value={String(common.timezone ?? '')} onChange={(e) => setField('timezone', e.target.value)} required/></label>
               <label>{t.meetingLink}<input type="url" value={String(common.meetingLink ?? '')} onChange={(e) => setField('meetingLink', e.target.value || null)}/></label>
               <label>{t.order}<input type="number" min="0" value={String(common.displayOrder ?? 0)} onChange={(e) => setField('displayOrder', Number(e.target.value))}/></label>
               <label>{t.status}<select value={status} onChange={(e) => setStatus(e.target.value)}><option value="DRAFT">DRAFT</option><option value="PUBLISHED">PUBLISHED</option><option value="HIDDEN">HIDDEN</option></select></label>
               <LocalizedFields title={t.location} value={(common.location as LocalizedText) ?? emptyLocalized()} onChange={(next) => setField('location', next)} t={t}/>
               <LocalizedFields title={t.instructions} value={(common.instructions as LocalizedText) ?? emptyLocalized()} onChange={(next) => setField('instructions', next)} t={t}/>
-              <div className="oh-form-actions"><Button type="submit">{t.save}</Button></div>
+              <div className="oh-form-actions"><Button type="submit" disabled={saving}>{t.save}</Button></div>
             </>
           )}
           {editor.kind === 'group' && (
@@ -257,7 +267,7 @@ function EditorModal({
               <label>{t.status}<select value={status} onChange={(e) => setStatus(e.target.value)}><option value="DRAFT">DRAFT</option><option value="PUBLISHED">PUBLISHED</option><option value="HIDDEN">HIDDEN</option></select></label>
               <LocalizedFields title={t.joiningInstructions} value={(common.joiningInstructions as LocalizedText) ?? emptyLocalized()} onChange={(next) => setField('joiningInstructions', next)} t={t}/>
               <LocalizedFields title={t.additional} value={(common.additionalInformation as LocalizedText) ?? emptyLocalized()} onChange={(next) => setField('additionalInformation', next)} t={t}/>
-              <div className="oh-form-actions"><Button type="submit">{t.save}</Button></div>
+              <div className="oh-form-actions"><Button type="submit" disabled={saving}>{t.save}</Button></div>
             </>
           )}
           {editor.kind === 'meeting' && (
@@ -267,7 +277,7 @@ function EditorModal({
               <label>{t.date}<input type="date" value={String(common.meetingDate ?? '')} onChange={(e) => setField('meetingDate', e.target.value)} required/></label>
               <label>{t.startTime}<input type="time" value={String(common.startTime ?? '')} onChange={(e) => setField('startTime', e.target.value)} required/></label>
               <label>{t.endTime}<input type="time" value={String(common.endTime ?? '')} onChange={(e) => setField('endTime', e.target.value || null)}/></label>
-              <label>{t.timezone}<input value={String(common.timezone ?? 'Africa/Cairo')} onChange={(e) => setField('timezone', e.target.value)} required/></label>
+              <label>{t.timezone}<input value={String(common.timezone ?? '')} onChange={(e) => setField('timezone', e.target.value)} required/></label>
               <div className="oh-link-field">
                 <label htmlFor="meeting-link">{t.meetingLink}</label>
                 <input id="meeting-link" type="url" autoComplete="url" aria-describedby="meeting-link-help" placeholder={t.meetingLinkPlaceholder} value={String(common.meetingLink ?? '')} onChange={(e) => setField('meetingLink', e.target.value || null)}/>
@@ -277,7 +287,7 @@ function EditorModal({
               <label>{t.status}<select value={status} onChange={(e) => setStatus(e.target.value)}><option value="DRAFT">DRAFT</option><option value="PUBLISHED">PUBLISHED</option><option value="HIDDEN">HIDDEN</option><option value="COMPLETED">COMPLETED</option><option value="CANCELLED">CANCELLED</option></select></label>
               <LocalizedFields title={t.location} value={(common.location as LocalizedText) ?? emptyLocalized()} onChange={(next) => setField('location', next)} t={t}/>
               <LocalizedFields title={t.instructions} value={(common.instructions as LocalizedText) ?? emptyLocalized()} onChange={(next) => setField('instructions', next)} t={t}/>
-              <div className="oh-form-actions"><Button type="submit">{t.save}</Button></div>
+              <div className="oh-form-actions"><Button type="submit" disabled={saving}>{t.save}</Button></div>
             </>
           )}
         </form>
@@ -295,7 +305,7 @@ function LocalizedFields({ title, value, onChange }: {
   return (
     <div className="oh-lang-fields">
       {(['en','ar','de'] as const).map((language) => (
-        <label key={language}>{title} ({language.toUpperCase()}<textarea value={value[language] ?? ''} onChange={(event) => onChange({ ...value, [language]: event.target.value })}/></label>
+        <label key={language}>{title} ({language.toUpperCase()})<textarea value={value[language] ?? ''} onChange={(event) => onChange({ ...value, [language]: event.target.value })}/></label>
       ))}
     </div>
   )

@@ -10,12 +10,14 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthGuard } from '@nestjs/passport';
+import type { Response } from 'express';
 import {
   ApiBearerAuth,
   ApiConsumes,
@@ -61,6 +63,17 @@ export class AdminEventsController {
   @ApiOperation({ summary: 'Create an event draft' })
   create(@Body() dto: CreateEventDto, @Req() request: AdminRequest) {
     return this.eventsService.createEvent(dto, request.user.id);
+  }
+
+  @Get('media/:filename')
+  @ApiOperation({ summary: 'Preview an uploaded event file, published or not' })
+  previewMedia(@Param('filename') filename: string, @Res() response: Response) {
+    const path = this.mediaStorage.getStoredFilePath(filename);
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.sendFile(path, (error) => {
+      if (error && !response.headersSent) response.status(404).end();
+    });
   }
 
   @Post('media/upload')

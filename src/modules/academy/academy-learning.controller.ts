@@ -36,8 +36,8 @@ class LessonDto {
   @IsInt() @Min(0) displayOrder: number;
   @IsIn(['draft', 'published', 'archived']) status: string;
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(3) @ValidateNested({ each: true }) @Type(() => TranslationDto) translations: TranslationDto[];
-  @IsOptional() @IsUrl({ protocols: ['https', 'http'], require_protocol: true }) videoUrl?: string;
-  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsUrl({ protocols: ['https', 'http'], require_protocol: true }, { each: true }) attachments?: string[];
+  @IsOptional() @IsUrl({ protocols: ['https', 'http'], require_protocol: true, require_tld: false }) videoUrl?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsUrl({ protocols: ['https', 'http'], require_protocol: true, require_tld: false }, { each: true }) attachments?: string[];
 }
 class VisibilityDto {
   @IsBoolean() visibleOnWebsite: boolean;

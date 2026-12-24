@@ -10,6 +10,7 @@ import {
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
 import { useLocale } from '../../../i18n/use-locale'
+import { getApiErrorDetail } from '../../../lib/axios'
 import {
   homePromoApi,
   type HomePromoConfiguration,
@@ -55,7 +56,7 @@ export function HomePromoPage() {
       toast.success(messages.homePromoSaveSuccess)
       queryClient.setQueryData(['home', 'featured-video'], configuration)
     },
-    onError: () => toast.error(messages.homePromoSaveFailed),
+    onError: (error) => toast.error(messages.homePromoSaveFailed, { description: getApiErrorDetail(error) }),
   })
 
   const uploadVideo = useMutation({
@@ -64,7 +65,7 @@ export function HomePromoPage() {
       setDraft((current) => ({ ...current, videoUrl }))
       toast.success(messages.homePromoVideoUploaded)
     },
-    onError: () => toast.error(messages.homePromoUploadFailed),
+    onError: (error) => toast.error(messages.homePromoUploadFailed, { description: getApiErrorDetail(error) }),
   })
 
   const uploadThumbnail = useMutation({
@@ -73,7 +74,7 @@ export function HomePromoPage() {
       setDraft((current) => ({ ...current, thumbnailUrl }))
       toast.success(messages.homePromoThumbnailUploaded)
     },
-    onError: () => toast.error(messages.homePromoUploadFailed),
+    onError: (error) => toast.error(messages.homePromoUploadFailed, { description: getApiErrorDetail(error) }),
   })
 
   const selectUpload = (

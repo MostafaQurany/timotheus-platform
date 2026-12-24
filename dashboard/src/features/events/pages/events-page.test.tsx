@@ -241,4 +241,17 @@ describe('EventsPage', () => {
       )
     })
   })
+
+  it('saves an event draft that has no dates or cover yet', async () => {
+    const user = userEvent.setup()
+    vi.mocked(eventsApi.create).mockResolvedValue(event)
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Add event' }))
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }))
+
+    await waitFor(() => expect(eventsApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ startAt: null, endAt: null, coverImage: null }),
+    ))
+  })
 })

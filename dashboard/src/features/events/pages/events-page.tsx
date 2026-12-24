@@ -24,7 +24,7 @@ import {
 } from '../../../components/feedback/query-states'
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
-import { getApiErrorMessage } from '../../../lib/axios'
+import { getApiErrorDetail } from '../../../lib/axios'
 import { eventCoveragesApi, eventMediaApi, eventsApi } from '../api/events.api'
 import type {
   Event,
@@ -39,6 +39,7 @@ import type {
 import { useLocale } from '../../../i18n/use-locale'
 import type { Area } from '../../../app/areas'
 import { eventMessages } from '../../../i18n/messages'
+import { EventImage } from './event-image'
 
 const languageCodes: EventLanguage[] = ['en', 'ar', 'de']
 const pageSize = 20
@@ -338,11 +339,11 @@ export function EventsPage({ area }: { area: Area }) {
     onSuccess: ({ mediaUrl }) => {
       setEventForm((current) => ({ ...current, coverImage: mediaUrl }))
     },
-    onError: () => toast.error(labels.uploadFailed),
+    onError: (error) => toast.error(labels.uploadFailed, { description: getApiErrorDetail(error) }),
   })
 
   const showError = (error: unknown) =>
-    toast.error(getApiErrorMessage(error, labels.actionFailed))
+    toast.error(labels.actionFailed, { description: getApiErrorDetail(error) })
 
   const saveEventMutation = useMutation({
     mutationFn: async ({ input, publish }: { input: EventInput; publish: boolean }) => {
@@ -357,7 +358,7 @@ export function EventsPage({ area }: { area: Area }) {
       closeEditor()
       toast.success(variables.publish ? labels.publishedSuccess : labels.eventSaved)
     },
-    onError: (error) => toast.error(getApiErrorMessage(error, labels.saveFailed)),
+    onError: (error) => toast.error(labels.saveFailed, { description: getApiErrorDetail(error) }),
   })
   const saveCoverageMutation = useMutation({
     mutationFn: async ({ input, publish }: { input: EventCoverageInput; publish: boolean }) => {
@@ -372,7 +373,7 @@ export function EventsPage({ area }: { area: Area }) {
       closeEditor()
       toast.success(variables.publish ? labels.publishedSuccess : labels.coverageSaved)
     },
-    onError: () => toast.error(labels.saveFailed),
+    onError: (error) => toast.error(labels.saveFailed, { description: getApiErrorDetail(error) }),
   })
   const statusMutation = useMutation({
     mutationFn: async ({ kind, id, action }: { kind: 'event' | 'coverage'; id: string; action: 'publish' | 'unpublish' }) => {
@@ -416,7 +417,7 @@ export function EventsPage({ area }: { area: Area }) {
         setEditor({ ...editor, coverage: updated })
       }
     },
-    onError: () => toast.error(labels.uploadFailed),
+    onError: (error) => toast.error(labels.uploadFailed, { description: getApiErrorDetail(error) }),
   })
   const closeEditor = () => {
     if (coverUploadMutation.isPending || mediaUploadMutation.isPending) return
@@ -509,10 +510,10 @@ export function EventsPage({ area }: { area: Area }) {
     title: eventForm.title,
     shortDescription: eventForm.shortDescription,
     description: eventForm.description,
-    coverImage: eventForm.coverImage.trim(),
+    coverImage: eventForm.coverImage.trim() || null,
     category: eventForm.category.trim() || null,
-    startAt: eventForm.startAt ? new Date(eventForm.startAt).toISOString() : '',
-    endAt: eventForm.endAt ? new Date(eventForm.endAt).toISOString() : '',
+    startAt: eventForm.startAt ? new Date(eventForm.startAt).toISOString() : null,
+    endAt: eventForm.endAt ? new Date(eventForm.endAt).toISOString() : null,
     location: languageCodes.some((language) => eventForm.location[language].trim())
       ? eventForm.location
       : null,
@@ -706,7 +707,7 @@ export function EventsPage({ area }: { area: Area }) {
                   </tr></thead>
                   <tbody>{eventData.map((event) => (
                     <tr key={event.id}>
-                      <td><img alt="" className="event-cover-thumb" src={event.coverImage || undefined} /></td>
+                      <td><EventImage className="event-cover-thumb" src={event.coverImage} /></td>
                       <td className="events-title-cell">{currentTitle(event)}{isShared(event) && <small className="events-shared">{sharedNote}</small>}</td>
                       <td>{event.category || '—'}</td>
                       <td>{event.startAt ? new Date(event.startAt).toLocaleString(locale) : '—'}</td>
@@ -834,7 +835,7 @@ export function EventsPage({ area }: { area: Area }) {
             <LocalizedFields label={labels.additionalInfo} value={eventForm.additionalInfo} multiline readOnly={editor.mode === 'view'} onChange={(language, text) => updateEventLocalized('additionalInfo', language, text)} />
             <div className="events-field">
               <span>{labels.coverImage}</span>
-              {eventForm.coverImage && <img alt={labels.coverImage} className="events-cover-preview" src={eventForm.coverImage} />}
+              {eventForm.coverImage && <EventImage alt={labels.coverImage} className="events-cover-preview" src={eventForm.coverImage} />}
               {editor.mode === 'edit' && (
                 <>
                   <label className="events-file-picker"><ImagePlus aria-hidden="true" size={17} /> {labels.chooseCover}
@@ -903,7 +904,7 @@ export function EventsPage({ area }: { area: Area }) {
                   {mediaItems.map((media, index) => (
                     <li key={media.id}>
                       <div className="events-media-preview">
-                        {media.mediaType === 'image' ? <img alt="" src={media.thumbnailUrl || media.mediaUrl} /> : <Video aria-hidden="true" size={24} />}
+                        {media.mediaType === 'image' ? <EventImage src={media.thumbnailUrl || media.mediaUrl} /> : <Video aria-hidden="true" size={24} />}
                         <a href={media.mediaUrl} rel="noreferrer" target="_blank">{labels[media.mediaType]}</a>
                       </div>
                       {editor.mode === 'edit' && <div className="events-row-actions">

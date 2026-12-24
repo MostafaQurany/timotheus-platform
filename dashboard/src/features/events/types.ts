@@ -30,10 +30,10 @@ export type EventInput = {
   title: EventLocalizedContent
   description: EventLocalizedContent
   shortDescription: EventLocalizedContent
-  coverImage: string
+  coverImage: string | null
   category: string | null
-  startAt: string
-  endAt: string
+  startAt: string | null
+  endAt: string | null
   location: EventLocalizedContent | null
   registrationUrl: string | null
   visibleOnWebsite?: boolean

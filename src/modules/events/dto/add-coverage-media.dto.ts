@@ -4,7 +4,7 @@ import { EventCoverageMediaType } from '../entities/event-coverage-media.entity'
 
 export class AddCoverageMediaDto {
   @IsOptional()
-  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true, require_tld: false })
   mediaUrl?: string;
 
   @IsOptional()
@@ -19,6 +19,6 @@ export class AddCoverageMediaDto {
   sortOrder?: number;
 
   @IsOptional()
-  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true, require_tld: false })
   thumbnailUrl?: string | null;
 }

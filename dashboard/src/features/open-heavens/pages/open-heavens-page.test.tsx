@@ -12,6 +12,8 @@ const apiMocks = vi.hoisted(() => ({
   groups: vi.fn(),
   meetings: vi.fn(),
   createMeeting: vi.fn(),
+  createSchedule: vi.fn(),
+  updateSchedule: vi.fn(),
 }))
 
 vi.mock('../api/open-heavens.api', () => ({
@@ -80,5 +82,43 @@ describe('OpenHeavensPage', () => {
         }),
       )
     })
+  })
+
+  it('sends the time zone shown in the form when a prayer schedule is added', async () => {
+    const user = userEvent.setup()
+    apiMocks.createSchedule.mockResolvedValue({})
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Prayer Schedules' }))
+    await user.click(screen.getByRole('button', { name: 'Create' }))
+    await user.type(screen.getByLabelText(/Title \(EN/), 'Friday prayer')
+    await user.type(screen.getByLabelText('Prayer day'), 'Friday')
+    await user.type(screen.getByLabelText('Prayer time'), '19:00')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(apiMocks.createSchedule).toHaveBeenCalledWith(
+      expect.objectContaining({ timezone: 'Africa/Cairo', prayerDay: 'Friday' }),
+    ))
+  })
+
+  it('edits a schedule without sending the fields the API refuses', async () => {
+    const user = userEvent.setup()
+    apiMocks.updateSchedule.mockResolvedValue({})
+    apiMocks.schedules.mockResolvedValue([{
+      id: 'schedule-1', title: { en: 'Friday prayer' }, description: null, prayerDay: 'Friday', prayerTime: '19:00:00',
+      timezone: 'Europe/Berlin', location: null, meetingLink: null, instructions: null, displayOrder: 1, status: 'DRAFT',
+      createdBy: 'admin-1', updatedBy: 'admin-1', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+    }])
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Prayer Schedules' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(apiMocks.updateSchedule).toHaveBeenCalled())
+    expect(Object.keys(apiMocks.updateSchedule.mock.calls[0][1]).sort()).toEqual([
+      'description', 'displayOrder', 'instructions', 'location', 'meetingLink', 'prayerDay', 'prayerTime', 'status', 'timezone', 'title',
+    ])
+    expect(apiMocks.updateSchedule.mock.calls[0][1].timezone).toBe('Europe/Berlin')
   })
 })

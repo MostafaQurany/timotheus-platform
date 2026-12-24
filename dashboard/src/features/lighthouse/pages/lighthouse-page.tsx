@@ -17,6 +17,7 @@ import {
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
 import { useLocale } from '../../../i18n/use-locale'
+import { getApiErrorDetail } from '../../../lib/axios'
 import { formatNumber } from '../../users/formatters'
 import { lighthouseApi } from '../api/lighthouse.api'
 import type {
@@ -200,9 +201,9 @@ export function LighthousePage() {
           : messages.lighthouseSaveSuccess,
       )
     },
-    onError: async () => {
+    onError: async (error) => {
       await invalidateLinks()
-      toast.error(messages.lighthouseSaveFailed)
+      toast.error(messages.lighthouseSaveFailed, { description: getApiErrorDetail(error) })
     },
   })
 
@@ -211,7 +212,7 @@ export function LighthousePage() {
     onSuccess: ({ imageUrl }) => {
       setForm((current) => ({ ...current, imageUrl }))
     },
-    onError: () => toast.error(messages.lighthouseImageUploadFailed),
+    onError: (error) => toast.error(messages.lighthouseImageUploadFailed, { description: getApiErrorDetail(error) }),
   })
 
   const statusMutation = useMutation({
@@ -233,7 +234,7 @@ export function LighthousePage() {
           : messages.lighthouseUnpublishSuccess,
       )
     },
-    onError: () => toast.error(messages.lighthouseActionFailed),
+    onError: (error) => toast.error(messages.lighthouseActionFailed, { description: getApiErrorDetail(error) }),
   })
 
   const deleteMutation = useMutation({
@@ -243,7 +244,7 @@ export function LighthousePage() {
       setPendingDelete(null)
       toast.success(messages.lighthouseDeleteSuccess)
     },
-    onError: () => toast.error(messages.lighthouseActionFailed),
+    onError: (error) => toast.error(messages.lighthouseActionFailed, { description: getApiErrorDetail(error) }),
   })
 
   const openCreateForm = () => {
