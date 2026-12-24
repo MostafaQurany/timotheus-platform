@@ -42,6 +42,7 @@ export type EventInput = {
 }
 
 export type EventListQuery = {
+  channel?: 'website' | 'mobile'
   page: number
   limit: number
   type?: EventListType

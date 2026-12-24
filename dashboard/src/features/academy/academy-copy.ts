@@ -1,7 +1,6 @@
 import { useLocale } from '../../i18n/use-locale'
 
 const copy = {
-  website: ['Website & inbox', 'الموقع وصندوق الوارد', 'Website & Posteingang'],
   content: ['Website content', 'محتوى الموقع', 'Website-Inhalte'],
   inbox: ['Inbox', 'صندوق الوارد', 'Posteingang'],
   saveDraft: ['Save draft', 'حفظ المسودة', 'Entwurf speichern'],
@@ -115,6 +114,10 @@ const copy = {
   editingLanguage: ['Text language', 'لغة النصوص', 'Textsprache'],
   sharedPictures: ['Pictures and videos are shared by all languages.', 'الصور والفيديوهات مشتركة بين كل اللغات.', 'Bilder und Videos gelten für alle Sprachen.'],
   publishSite: ['Publish to website', 'نشر على الموقع', 'Auf Website veröffentlichen'],
+  publishApp: ['Publish to app and website', 'نشر على التطبيق والموقع', 'In App und Website veröffentlichen'],
+  sharedTexts: ['The app and the website share these texts. Publishing here also publishes every saved website change that is still waiting.', 'النصوص دي مشتركة بين التطبيق والموقع. والنشر من هنا بينشر كمان أي تعديل محفوظ على الموقع ولسه مانتشرش.', 'App und Website teilen diese Texte. Beim Veröffentlichen werden auch alle gespeicherten, noch wartenden Änderungen der Website veröffentlicht.'],
+  chooseAppArea: ['Choose what you want to change.', 'اختار اللي عايز تغيّره.', 'Wählen Sie, was Sie ändern möchten.'],
+  allAppAreas: ['Back', 'رجوع', 'Zurück'],
   publishedNow: ['The website is updated.', 'الموقع اتحدّث.', 'Die Website ist aktualisiert.'],
   allPublished: ['Everything is published', 'كل التعديلات منشورة', 'Alles veröffentlicht'],
   draftWaiting: ['Saved, not published yet', 'محفوظ ولسه مش منشور', 'Gespeichert, noch nicht veröffentlicht'],

@@ -74,7 +74,7 @@ export const parts: Part[] = [
   },
   {
     id: 'events', title: ['Events', 'الأحداث', 'Veranstaltungen'],
-    hint: ['Edited on their own page', 'ليها صفحة لوحدها', 'Eigene Seite'], fields: [], link: { to: '/events', label: ['Open Events', 'افتح صفحة الأحداث', 'Veranstaltungen öffnen'] },
+    hint: ['Edited on their own page', 'ليها صفحة لوحدها', 'Eigene Seite'], fields: [], link: { to: '/website/events', label: ['Open Events', 'افتح صفحة الأحداث', 'Veranstaltungen öffnen'] },
   },
 ]
 

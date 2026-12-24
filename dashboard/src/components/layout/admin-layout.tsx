@@ -1,21 +1,9 @@
 import { useState } from 'react'
-import {
-  ChevronDown,
-  CalendarDays,
-  Bot,
-  HeartHandshake,
-  GraduationCap,
-  LayoutDashboard,
-  Languages,
-  Link2,
-  LogOut,
-  Menu,
-  UsersRound,
-  X,
-} from 'lucide-react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { ChevronDown, Globe, Languages, LogOut, Menu, Smartphone, X } from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { useAreas } from '../../app/areas'
 import { useLocale } from '../../i18n/use-locale'
 import { useAdminAuth } from '../../features/authentication/use-admin-auth'
 import { Button } from '../ui/button'
@@ -23,27 +11,14 @@ import { Button } from '../ui/button'
 export function AdminLayout() {
   const { admin, signOut } = useAdminAuth()
   const { direction, locale, messages, setLocale } = useLocale()
+  const { area, pages, text } = useAreas()
   const location = useLocation()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
 
-  const pageTitle =
-    location.pathname.startsWith('/academy')
-      ? messages.academyManagement
-      : location.pathname.startsWith('/events')
-      ? messages.events
-      : location.pathname === '/users'
-      ? messages.users
-      : location.pathname.startsWith('/users/')
-        ? messages.userDetails
-        : location.pathname.startsWith('/lighthouse')
-          ? messages.lighthouse
-          : location.pathname.startsWith('/ai-assistant')
-            ? messages.aiAssistant
-            : location.pathname.startsWith('/open-heavens')
-              ? messages.openHeavens
-          : messages.overview
+  const page = [...pages].reverse().find(({ to }) => location.pathname === to || location.pathname.startsWith(`${to}/`))
+  const pageTitle = /\/users\/./.test(location.pathname) ? messages.userDetails : page?.label
 
   const handleLogout = async () => {
     const remoteLogoutSucceeded = await signOut()
@@ -79,82 +54,35 @@ export function AdminLayout() {
           </button>
         </div>
 
-        <p className="sidebar-section-label">{messages.overview}</p>
+        <nav className="area-switch" aria-label={text('switchLabel')}>
+          <Link to="/app" aria-current={area === 'app' ? 'true' : undefined} onClick={closeSidebar}>
+            <Smartphone aria-hidden="true" size={16} />
+            {text('app')}
+          </Link>
+          <Link to="/website" aria-current={area === 'website' ? 'true' : undefined} onClick={closeSidebar}>
+            <Globe aria-hidden="true" size={16} />
+            {text('website')}
+          </Link>
+        </nav>
+
         <nav
           className="sidebar-navigation"
           aria-label={messages.mainNavigation}
         >
-          <NavLink
-            className={({ isActive }) =>
-              `sidebar-link${isActive ? ' is-active' : ''}`
-            }
-            end
-            onClick={closeSidebar}
-            to="/"
-          >
-            <LayoutDashboard aria-hidden="true" size={18} />
-            <span>{messages.overview}</span>
-          </NavLink>
-          <NavLink
-            className={({ isActive }) =>
-              `sidebar-link${isActive ? ' is-active' : ''}`
-            }
-            onClick={closeSidebar}
-            to="/users"
-          >
-            <UsersRound aria-hidden="true" size={18} />
-            <span>{messages.users}</span>
-          </NavLink>
-          <NavLink
-            className={({ isActive }) =>
-              `sidebar-link${isActive ? ' is-active' : ''}`
-            }
-            onClick={closeSidebar}
-            to="/lighthouse"
-          >
-            <Link2 aria-hidden="true" size={18} />
-            <span>{messages.lighthouse}</span>
-          </NavLink>
-          <NavLink
-            className={({ isActive }) =>
-              `sidebar-link${isActive ? ' is-active' : ''}`
-            }
-            onClick={closeSidebar}
-            to="/events"
-          >
-            <CalendarDays aria-hidden="true" size={18} />
-            <span>{messages.events}</span>
-          </NavLink>
-          <NavLink
-            className={({ isActive }) =>
-              `sidebar-link${isActive ? ' is-active' : ''}`
-            }
-            onClick={closeSidebar}
-            to="/ai-assistant"
-          >
-            <Bot aria-hidden="true" size={18} />
-            <span>{messages.aiAssistant}</span>
-          </NavLink>
-          <NavLink
-            className={({ isActive }) =>
-              `sidebar-link${isActive ? ' is-active' : ''}`
-            }
-            onClick={closeSidebar}
-            to="/open-heavens"
-          >
-            <HeartHandshake aria-hidden="true" size={18} />
-            <span>{messages.openHeavens}</span>
-          </NavLink>
-          <NavLink
-            className={({ isActive }) =>
-              `sidebar-link${isActive ? ' is-active' : ''}`
-            }
-            onClick={closeSidebar}
-            to="/academy"
-          >
-            <GraduationCap aria-hidden="true" size={18} />
-            <span>{messages.academyManagement}</span>
-          </NavLink>
+          {pages.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              className={({ isActive }) =>
+                `sidebar-link${isActive ? ' is-active' : ''}`
+              }
+              end={to === `/${area}`}
+              key={to}
+              onClick={closeSidebar}
+              to={to}
+            >
+              <Icon aria-hidden="true" size={18} />
+              <span>{label}</span>
+            </NavLink>
+          ))}
         </nav>
 
         <div className="sidebar-bottom">
@@ -184,7 +112,7 @@ export function AdminLayout() {
               <Menu size={21} />
             </button>
             <div>
-              <p className="topbar-eyebrow">{messages.brandName}</p>
+              <p className="topbar-eyebrow">{text(area === 'app' ? 'appTitle' : 'websiteTitle')}</p>
               <h1 className="topbar-title">{pageTitle}</h1>
             </div>
           </div>
@@ -254,7 +182,8 @@ export function AdminLayout() {
         </header>
 
         <main className="admin-content">
-          <Outlet />
+          {/* Both dashboards reuse some pages: the key starts them fresh after a switch. */}
+          <Outlet key={area} />
         </main>
       </div>
     </div>

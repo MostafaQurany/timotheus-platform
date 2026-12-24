@@ -46,6 +46,7 @@ export class AdminEventsController {
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'status', required: false, enum: ['draft', 'published', 'archived'] })
+  @ApiQuery({ name: 'channel', required: false, enum: ['website', 'mobile'] })
   findAll(@Query() query: EventQueryDto) {
     return this.eventsService.findAdminEvents(query);
   }

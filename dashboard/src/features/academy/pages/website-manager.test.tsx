@@ -14,7 +14,7 @@ vi.mock('../../../lib/axios', () => ({ apiClient: api }))
 
 const seed = academyDefaultContent as unknown as Record<string, unknown>
 function open(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
-  return { client, ...render(<QueryClientProvider client={client}><LocaleProvider><MemoryRouter><WebsiteManager /></MemoryRouter></LocaleProvider></QueryClientProvider>) }
+  return { client, ...render(<QueryClientProvider client={client}><LocaleProvider><MemoryRouter><WebsiteManager view="content" /></MemoryRouter></LocaleProvider></QueryClientProvider>) }
 }
 
 describe('website content paths', () => {

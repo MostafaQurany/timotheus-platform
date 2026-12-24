@@ -78,6 +78,7 @@ timotheus-platform/ (this repo)
 - The old Academy content, 3 messages and 2 events are imported. The old site had no user accounts.
 - **Website:** Arabic, English and German; articles, devotionals, events, programs, contact, prayer requests and donation proofs; registration and application to the Academy.
 - **Dashboard:** users, admissions, students, courses and lessons, events, LightHouse links, Open Heavens, the AI assistant screens, the website editor and the inbox. It opens in Arabic.
+- **Two dashboards in one (built 2026-12-24, not on the live site yet):** `/dashboard` opens on a choice between Application (`/dashboard/app`) and Website (`/dashboard/website`), each with its own menu (`dashboard/src/app/areas.ts`). Users, admissions and courses are shared data and appear in both. Each side lists its own events; a new event starts on that side only, and removing one shown on both asks first. Articles, devotionals and Open Heavens texts are one shared draft: publishing from either side publishes all of it.
 - CI passes on `main`: unit tests, builds, import, 64 API checks, browser flows, the website editor and the Docker images.
 
 ### Not finished or not verified
@@ -90,7 +91,7 @@ timotheus-platform/ (this repo)
 
 ## 4. Remaining plan
 
-1. On the live dashboard, open Academy management → Website & inbox → Top of the home page, choose "show the whole picture", publish, and check the home page.
+1. Upload the new release ZIP, then on the live dashboard open Website → Website content → Top of the home page, choose "show the whole picture", publish, and check the home page.
 2. Confirm with Mostafa that `JWT_ACCESS_SECRET` was rotated in hPanel after launch. If not, rotate it and restart the application. Everyone has to sign in again.
 3. Set the SMTP variables in hPanel, then test password recovery and registration on the live site.
 4. Set the dates of the two old events on the Events page.

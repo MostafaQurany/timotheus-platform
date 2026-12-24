@@ -22,7 +22,8 @@ try {
  const page=await context.newPage();page.on('pageerror',error=>failures.push(error.message));
  page.on('dialog',dialog=>dialog.accept());
  await page.goto(dashboardUrl+'/login');await page.locator('input[type=email]').fill(process.env.TEST_ADMIN_EMAIL);await page.locator('input[type=password]').fill(process.env.TEST_ADMIN_PASSWORD);await page.locator('button[type=submit]').click();await page.waitForURL(url=>!url.pathname.includes('/login'));
- await page.goto(dashboardUrl+'/academy');await page.getByRole('button',{name:/Website & inbox/}).click();
+ await page.goto(dashboardUrl+'/app/content');await page.locator('.site-part').first().click();await page.locator('.site-part-head').waitFor();
+ await page.getByRole('link',{name:'Website',exact:true}).click();await page.locator('.site-part').nth(11).waitFor(); // switching dashboards starts on a fresh page
  let pictures=0,texts=0;
  const marks=[]; // text typed in each English field
  for(const name of partNames){
@@ -64,7 +65,7 @@ try {
  assert.deepEqual([...bad.keys()].filter(src=>!src.includes('events')),[]);
  assert.deepEqual(failures,[]);
  const eventTitle=`Event ${Date.now()}`;
- await page.goto(dashboardUrl+'/events');await page.getByRole('button',{name:/Add event/i}).first().click();
+ await page.goto(dashboardUrl+'/website/events');await page.getByRole('button',{name:/Add event/i}).first().click();
  const form=page.locator('form.events-form');for(let group=0;group<3;group++){const inputs=form.locator('fieldset').nth(group).locator('input,textarea');for(let index=0;index<await inputs.count();index++)await inputs.nth(index).fill(eventTitle);}
  await form.locator('input[type=datetime-local]').nth(0).fill('2027-05-01T10:00');await form.locator('input[type=datetime-local]').nth(1).fill('2027-05-01T12:00');
  await form.locator('input[type=file]').setInputFiles({name:'e.png',mimeType:'image/png',buffer:png});await form.locator('img.events-cover-preview').waitFor();

@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Check, Clock3, Mail, Shield, UserRound } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
+
+import { useAreas } from '../../../app/areas'
 import { toast } from 'sonner'
 
 import {
@@ -18,6 +20,7 @@ import { usersApi } from '../api/users.api'
 import { formatDate, getAccountTypeLabel, getStatusLabel } from '../formatters'
 
 export function UserDetailsPage() {
+  const { area } = useAreas()
   const { id } = useParams()
   const { admin } = useAdminAuth()
   const { locale, messages } = useLocale()
@@ -71,7 +74,7 @@ export function UserDetailsPage() {
 
   return (
     <div className="page-stack">
-      <Link className="back-link" to="/users">
+      <Link className="back-link" to={`/${area}/users`}>
         <ArrowLeft aria-hidden="true" size={17} />
         {messages.backToUsers}
       </Link>

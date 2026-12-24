@@ -109,6 +109,17 @@ describe('EventsService', () => {
     expect(options.order.startAt).toBe('DESC');
   });
 
+  it('lists one channel plus events hidden everywhere', async () => {
+    events.findAndCount.mockResolvedValue([[], 0]);
+
+    await service.findAdminEvents({ page: 1, limit: 10, type: 'all', lang: 'en', status: 'draft', channel: 'mobile' });
+
+    expect(events.findAndCount.mock.calls[0][0].where).toEqual([
+      { status: 'draft', visibleOnMobile: true },
+      { status: 'draft', visibleOnWebsite: false, visibleOnMobile: false },
+    ]);
+  });
+
   it('shows draft event relationships only in admin coverage responses', async () => {
     const coverage = {
       id: 'coverage-id',

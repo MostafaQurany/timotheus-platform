@@ -2088,3 +2088,16 @@ fieldset.card { display: grid; gap: 14px; min-inline-size: 0; }
 .site-publish > span { margin-inline-end: auto; }
 .site-publish > p { flex-basis: 100%; margin: 0; font-size: 13px; }
 @media (max-width: 640px) { .site-media { grid-template-columns: minmax(0, 1fr); } }
+
+/* The two dashboards: application and website. */
+.area-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; margin: 28px 0; }
+.area-choice { display: grid; gap: 10px; align-content: start; padding: 24px; border: 1px solid var(--color-border); border-radius: 14px; color: var(--color-text); text-decoration: none; }
+.area-choice:hover, .area-choice:focus-visible { border-color: var(--color-gold); outline: none; box-shadow: 0 0 0 1px var(--color-gold); }
+.area-choice svg { color: var(--color-gold); }
+.area-choice strong { color: var(--color-navy); font-size: 18px; }
+.area-choice span { color: var(--color-muted); font-size: 13px; line-height: 1.7; }
+.area-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 20px 0 16px; padding: 4px; border-radius: 11px; background: rgb(255 255 255 / 8%); }
+.area-switch a { display: flex; min-height: 42px; align-items: center; justify-content: center; gap: 7px; border-radius: 8px; color: #c6d0dc; font-size: 13px; font-weight: 700; text-decoration: none; }
+.area-switch a:hover, .area-switch a:focus-visible { color: #fff; }
+.area-switch a[aria-current] { background: var(--color-gold); color: var(--color-navy-strong); }
+.events-shared { display: block; margin-top: 4px; color: var(--color-muted); font-size: 12px; font-weight: 400; }

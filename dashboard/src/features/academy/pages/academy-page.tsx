@@ -10,18 +10,18 @@ import {
 } from '../../../components/feedback/query-states'
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
+import type { Area } from '../../../app/areas'
 import { useLocale } from '../../../i18n/use-locale'
 import { useAcademyCopy } from '../academy-copy'
 import { academyApi } from '../api/academy.api'
 import { CourseEditor } from './course-editor'
-import { WebsiteManager } from './website-manager'
 
-export function AcademyPage() {
+export function AcademyPage({ area }: { area: Area }) {
   const { messages, locale } = useLocale()
   const { t } = useAcademyCopy()
   const channelLabels = locale==='ar'?{programs:'البرامج المشتركة',website:'الموقع',mobile:'التطبيق'}:locale==='de'?{programs:'Gemeinsame Programme',website:'Website',mobile:'App'}:{programs:'Shared programs',website:'Website',mobile:'Mobile app'}
   const queryClient = useQueryClient()
-  const [tab, setTab] = useState<'requests' | 'students' | 'courses' | 'website'>('requests')
+  const [tab, setTab] = useState<'requests' | 'students' | 'courses'>('requests')
   const [editingCourseId, setEditingCourseId] = useState<string | null>(null)
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
@@ -129,7 +129,7 @@ export function AcademyPage() {
       </div>
 
       <div className="filter-bar">
-        {(['requests', 'students', 'courses', 'website'] as const).map((value) => (
+        {(['requests', 'students', 'courses'] as const).map((value) => (
           <Button
             key={value}
             variant={tab === value ? 'primary' : 'secondary'}
@@ -139,7 +139,7 @@ export function AcademyPage() {
               ? messages.academyAdmissionRequests
               : value === 'students'
                 ? messages.users
-                : value === 'website' ? t('website') : messages.academyCourses}
+                : messages.academyCourses}
           </Button>
         ))}
       </div>
@@ -269,9 +269,8 @@ export function AcademyPage() {
         </Card>
       )}
 
-      {tab === 'website' && <WebsiteManager />}
       {tab === 'courses' && editingCourseId && courses.data?.find(course => course.id === editingCourseId) && <CourseEditor key={editingCourseId} course={courses.data.find(course => course.id === editingCourseId)!} onClose={() => setEditingCourseId(null)} />}
-      {tab === 'courses' && !editingCourseId && <Card><div className="page-stack"><h3>{channelLabels.programs}</h3>{programs.data?.map(program=><div className="filter-bar" key={program.id}><strong>{program.title[locale]||program.title.en}</strong><label className="academy-checkbox"><input type="checkbox" checked={program.visibleOnWebsite} disabled={programVisibility.isPending} onChange={event=>programVisibility.mutate({id:program.id,visibleOnWebsite:event.target.checked,visibleOnMobile:program.visibleOnMobile})}/>{channelLabels.website}</label><label className="academy-checkbox"><input type="checkbox" checked={program.visibleOnMobile} disabled={programVisibility.isPending} onChange={event=>programVisibility.mutate({id:program.id,visibleOnWebsite:program.visibleOnWebsite,visibleOnMobile:event.target.checked})}/>{channelLabels.mobile}</label></div>)}</div></Card>}
+      {tab === 'courses' && !editingCourseId && <Card><div className="page-stack"><h3>{channelLabels.programs}</h3>{programs.data?.map(program=><div className="filter-bar" key={program.id}><strong>{program.title[locale]||program.title.en}</strong>{area === 'website' ? <label className="academy-checkbox"><input type="checkbox" checked={program.visibleOnWebsite} disabled={programVisibility.isPending} onChange={event=>programVisibility.mutate({id:program.id,visibleOnWebsite:event.target.checked,visibleOnMobile:program.visibleOnMobile})}/>{channelLabels.website}</label> : <label className="academy-checkbox"><input type="checkbox" checked={program.visibleOnMobile} disabled={programVisibility.isPending} onChange={event=>programVisibility.mutate({id:program.id,visibleOnWebsite:program.visibleOnWebsite,visibleOnMobile:event.target.checked})}/>{channelLabels.mobile}</label>}</div>)}</div></Card>}
       {tab === 'courses' && !editingCourseId && (
         <Card>
           <div className="filter-bar">

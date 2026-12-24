@@ -29,4 +29,9 @@ export class EventQueryDto {
   @IsOptional()
   @IsIn(['draft', 'published', 'archived'])
   status?: 'draft' | 'published' | 'archived';
+
+  /** Admin list only: the events of one dashboard. Events hidden everywhere are in both. */
+  @IsOptional()
+  @IsIn(['website', 'mobile'])
+  channel?: 'website' | 'mobile';
 }

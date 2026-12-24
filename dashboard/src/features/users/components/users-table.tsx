@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 
+import { useAreas } from '../../../app/areas'
+
 import { EmptyState } from '../../../components/feedback/query-states'
 import type { AppMessages, Locale } from '../../../i18n/messages'
 import { formatDate, getAccountTypeLabel, getStatusLabel } from '../formatters'
@@ -16,6 +18,7 @@ export function UsersTable({
   locale: Locale
   messages: AppMessages
 }) {
+  const { area } = useAreas()
   if (users.length === 0) {
     return (
       <EmptyState
@@ -61,7 +64,7 @@ export function UsersTable({
               <td>
                 <Link
                   className="table-action-link"
-                  to={`/users/${user.id}`}
+                  to={`/${area}/users/${user.id}`}
                   aria-label={`${messages.viewDetails}: ${user.fullName}`}
                 >
                   {messages.viewDetails}

@@ -97,7 +97,12 @@ export class EventsService {
     if (query.type === 'upcoming') where.endAt = MoreThanOrEqual(new Date());
     if (query.type === 'past') where.endAt = LessThan(new Date());
     const [items, total] = await this.eventRepository.findAndCount({
-      where,
+      where: query.channel
+        ? [
+            { ...where, [query.channel === 'website' ? 'visibleOnWebsite' : 'visibleOnMobile']: true },
+            { ...where, visibleOnWebsite: false, visibleOnMobile: false },
+          ]
+        : where,
       order: { startAt: query.type === 'past' ? 'DESC' : 'ASC', id: 'ASC' },
       skip: (query.page - 1) * query.limit,
       take: query.limit,

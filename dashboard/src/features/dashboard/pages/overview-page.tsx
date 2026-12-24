@@ -251,7 +251,7 @@ export function OverviewPage() {
             <h2>{messages.recentUsers}</h2>
             <p>{messages.registeredAccounts}</p>
           </div>
-          <Link className="panel-link" to="/users">
+          <Link className="panel-link" to="/app/users">
             {messages.viewAllUsers}
             <Activity aria-hidden="true" size={15} />
           </Link>
