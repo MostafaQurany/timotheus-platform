@@ -91,11 +91,11 @@ export const router = createBrowserRouter([
             },
           },
           {
-            path: 'content',
+            path: 'home-promo',
             HydrateFallback: RouteHydrateFallback,
             lazy: async () => {
-              const { WebsiteManager } = await import('../features/academy/pages/website-manager')
-              return { element: <WebsiteManager view="app" /> }
+              const { HomePromoPage } = await import('../features/home-promo/pages/home-promo-page')
+              return { element: <HomePromoPage /> }
             },
           },
           {

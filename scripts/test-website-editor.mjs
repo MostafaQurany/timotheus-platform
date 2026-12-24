@@ -22,8 +22,8 @@ try {
  const page=await context.newPage();page.on('pageerror',error=>failures.push(error.message));
  page.on('dialog',dialog=>dialog.accept());
  await page.goto(dashboardUrl+'/login');await page.locator('input[type=email]').fill(process.env.TEST_ADMIN_EMAIL);await page.locator('input[type=password]').fill(process.env.TEST_ADMIN_PASSWORD);await page.locator('button[type=submit]').click();await page.waitForURL(url=>!url.pathname.includes('/login'));
- await page.goto(dashboardUrl+'/app/content');await page.locator('.site-part').first().click();await page.locator('.site-part-head').waitFor();
- await page.getByRole('link',{name:'Website',exact:true}).click();await page.locator('.site-part').nth(11).waitFor(); // switching dashboards starts on a fresh page
+ await page.goto(dashboardUrl+'/app/home-promo');await page.locator('.home-promo-form').waitFor();
+ await page.getByRole('link',{name:'Website',exact:true}).click();await page.locator('.site-part').nth(11).waitFor();
  let pictures=0,texts=0;
  const marks=[]; // text typed in each English field
  for(const name of partNames){

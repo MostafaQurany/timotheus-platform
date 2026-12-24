@@ -7,6 +7,7 @@ import { AdminEventsController } from './controllers/admin-events.controller';
 import { EventCoveragesController } from './controllers/event-coverages.controller';
 import { EventMediaController } from './controllers/event-media.controller';
 import { EventsController } from './controllers/events.controller';
+import { HomeFeaturedVideoEntity } from '../home/entities/home-featured-video.entity';
 import { EventCoverageEntity } from './entities/event-coverage.entity';
 import { EventCoverageMediaEntity } from './entities/event-coverage-media.entity';
 import { EventEntity } from './entities/event.entity';
@@ -20,6 +21,7 @@ import { EventsService } from './services/events.service';
       EventEntity,
       EventCoverageEntity,
       EventCoverageMediaEntity,
+      HomeFeaturedVideoEntity,
     ]),
   ],
   controllers: [
@@ -30,6 +32,6 @@ import { EventsService } from './services/events.service';
     EventMediaController,
   ],
   providers: [AdminRolesGuard, EventsMediaStorageService, EventsService],
-  exports: [EventsService],
+  exports: [EventsMediaStorageService, EventsService],
 })
 export class EventsModule {}

@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { ProgramsService } from '../../programs/services/programs.service';
 import { LighthouseService } from '../../lighthouse/services/lighthouse.service';
+import { HomeFeaturedVideoService } from './home-featured-video.service';
 
 @Injectable()
 export class HomeService {
   constructor(
     private readonly programsService: ProgramsService,
     private readonly lighthouseService: LighthouseService,
+    private readonly featuredVideo: HomeFeaturedVideoService,
   ) {}
 
   async getHomeDashboardData(lang: string = 'en') {
@@ -27,13 +29,7 @@ export class HomeService {
             { code: 'S', title: 'Sending', subtitle: 'Mission / الإرسال' },
           ],
         },
-        featuredVideo: {
-          title: "Discover the Academy's Mission",
-          subtitle: 'From the Academy',
-          sourceText: 'Watch the video on Facebook',
-          videoUrl: 'https://www.facebook.com/timotheusmission',
-          thumbnailUrl: 'assets/images/academy_video_thumb.jpg',
-        },
+        featuredVideo: await this.featuredVideo.forHome(lang),
         programs: featuredPrograms,
         languageSchoolBanner: {
           title: 'Language School',

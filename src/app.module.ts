@@ -18,6 +18,7 @@ import { LighthouseLinkEntity } from './modules/lighthouse/entities/lighthouse-l
 import { EventsModule } from './modules/events/events.module';
 import { EventEntity } from './modules/events/entities/event.entity';
 import { EventCoverageEntity } from './modules/events/entities/event-coverage.entity';
+import { HomeFeaturedVideoEntity } from './modules/home/entities/home-featured-video.entity';
 import { EventCoverageMediaEntity } from './modules/events/entities/event-coverage-media.entity';
 import { AiAssistantModule } from './modules/ai-assistant/ai-assistant.module';
 import { AiConfigurationEntity } from './modules/ai-assistant/entities/ai-configuration.entity';
@@ -62,6 +63,7 @@ import {
           LighthouseLinkEntity,
           EventEntity,
           EventCoverageEntity,
+          HomeFeaturedVideoEntity,
           EventCoverageMediaEntity,
           AiConfigurationEntity,
           AiConversationEntity,

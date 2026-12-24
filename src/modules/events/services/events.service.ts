@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { HomeFeaturedVideoEntity } from '../../home/entities/home-featured-video.entity';
 import {
   FindOptionsWhere,
   LessThan,
@@ -39,6 +40,8 @@ export class EventsService {
     private readonly coverageRepository: Repository<EventCoverageEntity>,
     @InjectRepository(EventCoverageMediaEntity)
     private readonly mediaRepository: Repository<EventCoverageMediaEntity>,
+    @InjectRepository(HomeFeaturedVideoEntity)
+    private readonly homeVideoRepository: Repository<HomeFeaturedVideoEntity>,
     private readonly mediaStorage: EventsMediaStorageService,
   ) {}
 
@@ -408,6 +411,10 @@ export class EventsService {
       relations: { coverage: true },
     });
     if (media) return { path };
+    const inHomeVideo = await this.homeVideoRepository.findOne({
+      where: [{ videoUrl: Like(`%${publicUrlSuffix}`) }, { thumbnailUrl: Like(`%${publicUrlSuffix}`) }],
+    });
+    if (inHomeVideo) return { path };
     throw new NotFoundException('Published event media was not found');
   }
 

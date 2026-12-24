@@ -78,7 +78,8 @@ timotheus-platform/ (this repo)
 - The old Academy content, 3 messages and 2 events are imported. The old site had no user accounts.
 - **Website:** Arabic, English and German; articles, devotionals, events, programs, contact, prayer requests and donation proofs; registration and application to the Academy.
 - **Dashboard:** users, admissions, students, courses and lessons, events, LightHouse links, Open Heavens, the AI assistant screens, the website editor and the inbox. It opens in Arabic.
-- **Two dashboards in one (built 2026-12-24, not on the live site yet):** `/dashboard` opens on a choice between Application (`/dashboard/app`) and Website (`/dashboard/website`), each with its own menu (`dashboard/src/app/areas.ts`). Users, admissions and courses are shared data and appear in both. Each side lists its own events; a new event starts on that side only, and removing one shown on both asks first. Articles, devotionals and Open Heavens texts are one shared draft: publishing from either side publishes all of it.
+- **Two dashboards in one (built 2026-12-24, not on the live site yet):** `/dashboard` opens on a choice between Application (`/dashboard/app`) and Website (`/dashboard/website`), each with its own menu (`dashboard/src/app/areas.ts`). Users, admissions and courses are shared data and appear in both. Each side lists its own events; a new event starts on that side only, and removing one shown on both asks first. Articles, devotionals and Open Heavens texts are edited only in the website dashboard, because the Flutter app does not read them.
+- **App home video (built 2026-12-24, not on the live site yet):** Application → Promo video (`dashboard/src/features/home-promo`, taken from the separate `friends-of-timothy-admin` dashboard). It saves to `home_featured_video` through `/api/v1/admin/home/featured-video`, and the app gets it as `featuredVideo` in `GET /api/v1/home` (`null` when the card is switched off). The Flutter code on GitHub still shows a fixed picture there, so the app has to be updated to read it.
 - CI passes on `main`: unit tests, builds, import, 64 API checks, browser flows, the website editor and the Docker images.
 
 ### Not finished or not verified
@@ -166,7 +167,7 @@ Fast checks: `npx jest`, `npm --prefix dashboard test` and `npx tsc --noEmit`. T
 ## 8. Technical history
 - The monorepo has been consolidated. `dashboard/` and `academy-web/` are imported.
 - The API uses the `mysql` TypeORM driver (`src/database/database-options.ts`). It uses `utf8mb4` and `timezone: 'Z'`.
-- The MySQL schema is a single baseline migration in `src/database/mysql-migrations/1797942000000-mysql-timotheus-baseline.ts`. `src/database/data-source.ts` loads migrations **only** from that folder.
+- The MySQL schema is a baseline migration plus one small migration per later change. The baseline is `src/database/mysql-migrations/1797942000000-mysql-timotheus-baseline.ts`. `src/database/data-source.ts` loads migrations **only** from that folder.
 - Startup migrations run with `DB_MIGRATE_ON_START=true` and are serialized by a `GET_LOCK` (`src/database/startup-migrations.ts`).
 - Academy module:
   - `src/modules/academy/academy-learning.controller.ts`: admissions, students, courses, lessons.

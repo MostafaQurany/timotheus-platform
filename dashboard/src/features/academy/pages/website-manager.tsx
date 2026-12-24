@@ -48,11 +48,9 @@ function MessageReview({ item }: { item: InboxItem }) {
 }
 
 /** `content` edits the website, `app` only the shared texts that the app reads, `inbox` reviews messages. */
-export function WebsiteManager({ view }: { view: 'content' | 'app' | 'inbox' }) {
+export function WebsiteManager({ view }: { view: 'content' | 'inbox' }) {
   const { t, label, messages, locale } = useAcademyCopy()
   const client = useQueryClient()
-  const inApp = view === 'app'
-  const shownParts = inApp ? parts.filter(item => visibilityKeys[item.id]) : parts
   // Unsaved edits outlive a visit to another dashboard page.
   const [localDraft, setDraftState] = useState<Content | null>(() => client.getQueryData<Content>(draftKey) ?? null)
   const setLocalDraft = (next: Content | null) => {
@@ -94,24 +92,23 @@ export function WebsiteManager({ view }: { view: 'content' | 'app' | 'inbox' }) 
       {site.isLoading && <LoadingState label={messages.loading} />}
       {site.isError && <ErrorState messages={messages} onRetry={() => void site.refetch()} />}
       {!site.isLoading && !site.isError && !draft && <EmptyState title={t('noContent')} description="" />}
-      {draft && inApp && <p className="page-intro">{t('sharedTexts')}</p>}
-      {draft && !part && <><p className="page-intro">{t(inApp ? 'chooseAppArea' : 'chooseArea')}</p><div className="site-parts">{shownParts.map(item => item.link
+      {draft && !part && <><p className="page-intro">{t('chooseArea')}</p><div className="site-parts">{parts.map(item => item.link
         ? <Link className="site-part" key={item.id} to={item.link.to}><strong>{textIn(item.title, locale)}</strong><span>{textIn(item.hint, locale)}</span></Link>
         : <button type="button" className="site-part" key={item.id} onClick={() => setPartId(item.id)}><strong>{textIn(item.title, locale)}</strong><span>{textIn(item.hint, locale)}</span></button>)}</div></>}
       {draft && part && <Card><div className="page-stack">
-        <div className="site-part-head"><Button type="button" variant="secondary" disabled={uploading} onClick={() => setPartId('')}>{t(inApp ? 'allAppAreas' : 'backAreas')}</Button><h3>{textIn(part.title, locale)}</h3></div>
+        <div className="site-part-head"><Button type="button" variant="secondary" disabled={uploading} onClick={() => setPartId('')}>{t('backAreas')}</Button><h3>{textIn(part.title, locale)}</h3></div>
         <div className="filter-bar" role="group" aria-label={t('editingLanguage')}><span>{t('editingLanguage')}</span>{languages.map(value => <Button type="button" key={value} variant={value === language ? 'primary' : 'secondary'} aria-pressed={value === language} disabled={uploading} onClick={() => setLanguage(value)}>{t(value)}</Button>)}<small>{t('sharedPictures')}</small></div>
-        {visibilityKeys[part.id] && <div className="filter-bar"><strong>{channels.visibility}</strong>{([inApp ? 'mobile' : 'website'] as const).map(channel => <label className="academy-checkbox" key={channel}><input type="checkbox" checked={visibilityKeys[part.id].every(key => (draft.visibility as Record<string, Record<string, boolean>> | undefined)?.[key]?.[channel] !== false)} onChange={event => visibilityKeys[part.id].forEach(key => set(['visibility', key, channel], event.target.checked))} />{channels[channel]}</label>)}</div>}
+        {visibilityKeys[part.id] && <div className="filter-bar"><strong>{channels.visibility}</strong>{(['website'] as const).map(channel => <label className="academy-checkbox" key={channel}><input type="checkbox" checked={visibilityKeys[part.id].every(key => (draft.visibility as Record<string, Record<string, boolean>> | undefined)?.[key]?.[channel] !== false)} onChange={event => visibilityKeys[part.id].forEach(key => set(['visibility', key, channel], event.target.checked))} />{channels[channel]}</label>)}</div>}
         <PartEditor key={`${part.id}-${language}`} fields={part.fields} draft={draft} language={language} set={set} />
       </div></Card>}
       {draft && <div className="site-publish"><span role="status" className="academy-status">{localDraft ? t('unsaved') : !site.data?.published ? t('unpublished') : JSON.stringify(site.data.draft) === JSON.stringify(site.data.published) ? t('allPublished') : t('draftWaiting')}</span>
         {localDraft && <Button type="button" variant="secondary" disabled={save.isPending || uploading} onClick={() => { if (window.confirm(t('discardConfirm'))) setLocalDraft(null) }}>{t('discard')}</Button>}
-        {!inApp && <Button type="button" variant="secondary" disabled={createPreview.isPending || uploading} onClick={() => createPreview.mutate()}>{t('preview')}</Button>}
+        <Button type="button" variant="secondary" disabled={createPreview.isPending || uploading} onClick={() => createPreview.mutate()}>{t('preview')}</Button>
         <Button type="button" variant="secondary" disabled={save.isPending || uploading || !localDraft} onClick={() => save.mutate(false)}>{t('saveDraft')}</Button>
-        <Button type="button" disabled={save.isPending || uploading} onClick={() => save.mutate(true)}>{t(inApp ? 'publishApp' : 'publishSite')}</Button>
+        <Button type="button" disabled={save.isPending || uploading} onClick={() => save.mutate(true)}>{t('publishSite')}</Button>
         {previewUrl && <p><a className="academy-text-button" href={previewUrl} target="_blank" rel="noreferrer">{t('preview')} ↗</a> {t('previewNote')}</p>}
       </div>}
-      {!part && !inApp && <details className="academy-edit-group"><summary>{t('advanced')}</summary>
+      {!part && <details className="academy-edit-group"><summary>{t('advanced')}</summary>
         <label className="form-field">{t('importContent')}<input type="file" accept="application/json,.json" disabled={save.isPending} onChange={async event => { const file = event.target.files?.[0]; if (!file) return; try { const value = JSON.parse(await file.text()); if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(); setLocalDraft(value) } catch { toast.error(t('invalidJson')) } }} /></label>
         <div><Button type="button" variant="secondary" onClick={() => { if (window.confirm(t('unpublishConfirm'))) unpublish.mutate() }} disabled={unpublish.isPending || !site.data?.published}>{t('unpublish')}</Button></div>
       {Boolean(legacy.data?.length)&&<section className="academy-edit-group"><h4>{channels.migration}</h4>{legacy.data?.map(account=><div className="filter-bar" key={account.legacyId}><span>{account.email} · {label(account.status)}</span>{account.verifiedAt&&account.matchingUserId&&<Button variant="secondary" disabled={linkAccount.isPending} onClick={()=>linkAccount.mutate(account.legacyId)}>{t('saveReview')}</Button>}</div>)}</section>}

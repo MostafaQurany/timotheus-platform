@@ -8,6 +8,7 @@ describe('EventsService', () => {
   let events: any;
   let coverages: any;
   let media: any;
+  let homeVideo: any;
   let storage: any;
 
   beforeEach(() => {
@@ -31,6 +32,7 @@ describe('EventsService', () => {
       create: jest.fn((value) => value),
       save: jest.fn(async (value) => value),
     };
+    homeVideo = { findOne: jest.fn(async () => null) };
     storage = {
       save: jest.fn(),
       removeByUrl: jest.fn(),
@@ -40,7 +42,7 @@ describe('EventsService', () => {
       })),
       getStoredFilePath: jest.fn(() => 'E:\\events-storage\\media.jpg'),
     };
-    service = new EventsService(events, coverages, media, storage);
+    service = new EventsService(events, coverages, media, homeVideo, storage);
   });
 
   it('creates events as drafts and rejects an end date before the start date', async () => {
@@ -169,5 +171,10 @@ describe('EventsService', () => {
   it('returns only published media and rejects private media URLs', async () => {
     await expect(service.findPublishedMedia('00000000-0000-0000-0000-000000000000.jpg'))
       .rejects.toThrow('Published event media was not found');
+  });
+
+  it('serves the promo video of the app home screen', async () => {
+    homeVideo.findOne.mockResolvedValue({ id: 'academy-promo' });
+    await expect(service.findPublishedMedia('00000000-0000-0000-0000-000000000000.mp4')).resolves.toHaveProperty('path');
   });
 });

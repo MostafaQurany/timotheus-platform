@@ -1,5 +1,6 @@
 import { LighthouseService } from '../../lighthouse/services/lighthouse.service';
 import { ProgramsService } from '../../programs/services/programs.service';
+import { HomeFeaturedVideoService } from './home-featured-video.service';
 import { HomeService } from './home.service';
 
 describe('HomeService', () => {
@@ -20,6 +21,7 @@ describe('HomeService', () => {
     const service = new HomeService(
       programsService as unknown as ProgramsService,
       lighthouseService as unknown as LighthouseService,
+      { forHome: jest.fn().mockResolvedValue(null) } as unknown as HomeFeaturedVideoService,
     );
 
     const response = await service.getHomeDashboardData();
