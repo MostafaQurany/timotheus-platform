@@ -61,7 +61,7 @@ describe('WebsiteManager', () => {
     const publish = screen.getByRole('button', { name: 'نشر على الموقع' })
     await user.upload(screen.getByLabelText('تغيير الصورة: الصورة الرئيسية'), new File(['x'], 'a.jpg', { type: 'image/jpeg' }))
     await waitFor(() => expect(publish).toBeDisabled())
-    const headline = screen.getByLabelText('العنوان الكبير')
+    const headline = screen.getByLabelText('عنوان الصفحة (لمحركات البحث بس)')
     await user.clear(headline)
     await user.type(headline, 'عنوان جديد')
     finish({ data: { data: { mediaUrl: 'https://example.org/new.jpg' } } })

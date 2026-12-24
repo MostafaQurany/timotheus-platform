@@ -17,7 +17,7 @@ try {
  const context=await browser.newContext({viewport:{width:1440,height:900}});
  const page=await context.newPage(); page.on('pageerror',e=>failures.push(e.message));
  await page.goto(publicOrigin+'/?lang=en'); await page.getByRole('heading',{level:1}).first().waitFor();
- await page.getByRole('button',{name:'Apply to the Academy'}).click();
+ await page.getByRole('button',{name:'Apply',exact:true}).click();
  const dialog=page.getByRole('dialog'); await dialog.getByRole('button',{name:'Sign in',exact:true}).click();
  await dialog.getByRole('button',{name:'Create account',exact:true}).first().click();
  await dialog.getByLabel('Full name').fill('Browser Test Student'); await dialog.getByLabel('Email address').fill(testEmail);await dialog.getByLabel('Password',{exact:true}).fill(password);await dialog.getByRole('button',{name:'Create account',exact:true}).last().click();
@@ -25,7 +25,7 @@ try {
  const requests=(await call('/api/v1/admin/academy/admission-requests?status=pending',{headers:auth})).data.items;
  const request=requests.find(item=>item.applicant.email===testEmail);assert.ok(request);
  await call(`/api/v1/admin/academy/admission-requests/${request.id}/approve`,{method:'POST',headers:auth,body:JSON.stringify({reviewNote:'Browser test approval'})});
- await dialog.getByRole('button',{name:'Close'}).click();await page.reload();await page.getByRole('link',{name:'Explore courses',exact:true}).click();
+ await dialog.getByRole('button',{name:'Close'}).click();await page.reload();await page.getByRole('link',{name:'Courses',exact:true}).click();
  await page.getByRole('button',{name:/Language School/}).click();await page.getByRole('button',{name:/Synthetic course/}).first().click();await page.getByRole('button',{name:/Synthetic lesson/}).first().click();await page.getByText('Synthetic lesson text',{exact:true}).waitFor();
  for(const [width,height,locale] of [[390,844,'ar'],[1024,900,'de'],[1440,900,'en']]){await page.setViewportSize({width,height});await page.goto(`${publicOrigin}/?lang=${locale}`);await page.getByRole('heading',{level:1}).first().waitFor();const [lang,overflow]=await page.evaluate(()=>[document.documentElement.lang,document.documentElement.scrollWidth>innerWidth]);assert.equal(lang,locale);assert.equal(overflow,false);if(width===390){await page.getByRole('button',{name:'القائمة',exact:true}).click();await page.getByRole('navigation',{name:'القائمة'}).last().waitFor();await page.getByRole('button',{name:'القائمة',exact:true}).click();}}
  for(const hash of ['#articles','#daily-devotional','#new-heavens','#events','#contact','#donations']){await page.goto(`${publicOrigin}/?lang=en${hash}`);await page.waitForFunction(()=>document.querySelector('main')?.textContent?.length>100);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}

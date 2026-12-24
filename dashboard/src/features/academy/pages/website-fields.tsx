@@ -103,7 +103,7 @@ function ObjectFields({ path, value, ...editor }: EditorProps & { path: Path; va
   const first = keys.filter(key => isImage(key) || key === 'posterFit')
   return <>
     {first.map(key => <Field key={key} {...editor} path={[...path, key]} value={value[key]} />)}
-    {translated && Object.keys(translated).filter(key => !hidden.has(key)).map(key => <Field key={`t-${key}`} {...editor} path={[...path, 'translations', editor.language, key]} value={translated[key]} />)}
+    {translated && Object.keys(translated).filter(key => !hidden.has(key) && !(key === 'subtitle' && path[0] === 'heroVideo')).map(key => <Field key={`t-${key}`} {...editor} path={[...path, 'translations', editor.language, key]} value={translated[key]} />)}
     {keys.filter(key => !first.includes(key)).map(key => <Field key={key} {...editor} path={[...path, key]} value={value[key]} />)}
   </>
 }

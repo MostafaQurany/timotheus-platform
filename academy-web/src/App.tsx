@@ -1808,7 +1808,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
   const text = { ...site, ...(language === 'ar' ? { search: 'بحث', menu: 'القائمة', skip: 'انتقل إلى المحتوى' } : language === 'de' ? { search: 'Suche', menu: 'Menü', skip: 'Zum Inhalt springen' } : { search: 'Search', menu: 'Menu', skip: 'Skip to content' }) }
   const visibilityFor: Record<string,string> = {'#articles':'articleContent','#daily-devotional':'dailyDevotional','#new-heavens':'openHeavens'}
   const visible = (href:string) => !visibilityFor[href] || cms.visibility?.[visibilityFor[href]]?.website !== false
-  const pageNav = [...(copy?.nav ?? nav), {href:'#courses',label:text.courses}].filter(item=>visible(item.href))
+  const pageNav = (copy?.nav ?? nav).filter(item=>visible(item.href))
   const pageSteps = (copy ? steps.map((item, index) => ({ ...item, ...copy.steps[index] })) : steps).map(
     (item, index) => {
       const configured = cms.programItems[index]
@@ -2066,7 +2066,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
       ) : (
         <>
       {/* ---------------------------------------------------------- Video Hero */}
-      <VideoHero config={cms.heroVideo} text={site} language={language} onApply={()=>setRegisterOpen(true)} />
+      <VideoHero config={cms.heroVideo} text={site} language={language} />
 
       <section className="academy-overview">
         <div className="academy-container academy-overview-inner">

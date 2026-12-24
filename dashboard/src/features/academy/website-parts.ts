@@ -24,17 +24,17 @@ export const parts: Part[] = [
   {
     id: 'identity', title: ['Logo, menu and footer', 'اللوجو والقائمة وآخر الصفحة', 'Logo, Menü und Fußzeile'],
     hint: ['Shown on every page', 'بيظهروا في كل صفحات الموقع', 'Auf jeder Seite sichtbar'],
-    fields: [image('logoImage'), image('partnerImage'), site('brandShort'), site('brandName'), copy('nav', { fixed: true }), site('courses'), site('donate'), site('apply'), site('footerName'), site('footerTagline'), site('footerVerse'), copy('footer')],
+    fields: [image('logoImage'), image('partnerImage'), site('brandShort'), site('brandName'), copy('nav', { fixed: true }), site('donate'), site('apply'), site('footerName'), site('footerTagline'), site('footerVerse'), copy('footer')],
   },
   {
     id: 'hero', title: ['Top of the home page', 'أول الصفحة الرئيسية', 'Anfang der Startseite'],
-    hint: ['Headline, main picture and introduction video', 'العنوان الكبير والصورة الرئيسية وفيديو المقدمة', 'Überschrift, Hauptbild und Einführungsvideo'],
-    fields: [{ path: 'heroVideo' }, site('intro'), site('applyButton'), site('exploreButton'), site('watchButton')],
+    hint: ['Main picture and introduction video', 'الصورة الرئيسية وفيديو المقدمة', 'Hauptbild und Einführungsvideo'],
+    fields: [{ path: 'heroVideo' }, site('watchButton')],
   },
   {
     id: 'home', title: ['Introduction and study program', 'التعريف والبرنامج الدراسي', 'Vorstellung und Studienprogramm'],
     hint: ['Introduction, study cards and the four resource pictures', 'نص التعريف وكروت الدراسة وصور الأقسام الأربعة', 'Vorstellung, Studienkarten und die vier Bereichsbilder'],
-    fields: [site('about'), site('aboutBody'), site('more'), { path: 'studyProgramHeading' }, { path: 'studyProgramCards', template: { title: { ar: '', en: '', de: '' }, image: '' } }, site('resources'), image('eventsImage'), image('openHeavensImage'), image('devotionalImage'), image('articlesImage')],
+    fields: [site('about'), site('aboutBody'), site('more'), { path: 'studyProgramHeading' }, { path: 'studyProgramCards', template: { title: { ar: '', en: '', de: '' }, image: '' } }, site('courses'), site('resources'), image('eventsImage'), image('openHeavensImage'), image('devotionalImage'), image('articlesImage')],
   },
   {
     id: 'journey', title: ['The journey steps', 'خطوات الرحلة', 'Die Schritte der Reise'],
@@ -87,7 +87,7 @@ const labels: Record<string, Text> = {
   nav: ['Menu links', 'روابط القائمة', 'Menülinks'], courses: ['Courses link', 'رابط الدورات', 'Link Kurse'], donate: ['Donate button', 'زرار التبرع', 'Spenden-Button'], apply: ['Apply button in the menu', 'زرار التسجيل في القائمة', 'Bewerben-Button im Menü'],
   footerName: ['Name in the footer', 'الاسم في آخر الصفحة', 'Name in der Fußzeile'], footerTagline: ['Tagline in the footer', 'الشعار في آخر الصفحة', 'Slogan in der Fußzeile'], footerVerse: ['Verse in the footer', 'الشاهد في آخر الصفحة', 'Bibelstelle in der Fußzeile'], footer: ['Copyright line', 'سطر حقوق النشر', 'Copyright-Zeile'],
   heroVideo: ['Main picture and video', 'الصورة الرئيسية والفيديو', 'Hauptbild und Video'], posterUrl: ['Main picture', 'الصورة الرئيسية', 'Hauptbild'], posterFit: ['How the main picture is shown', 'طريقة عرض الصورة الرئيسية', 'Darstellung des Hauptbilds'], mp4Url: ['Introduction video', 'فيديو المقدمة', 'Einführungsvideo'], mode: ['Video source', 'مصدر الفيديو', 'Videoquelle'], youtubeUrl: ['YouTube link', 'رابط يوتيوب', 'YouTube-Link'],
-  headline: ['Main headline', 'العنوان الكبير', 'Hauptüberschrift'], subtitle: ['Line under the headline', 'السطر تحت العنوان', 'Zeile unter der Überschrift'], intro: ['Introduction', 'النص التعريفي', 'Einleitung'],
+  headline: ['Page title (search engines only)', 'عنوان الصفحة (لمحركات البحث بس)', 'Seitentitel (nur für Suchmaschinen)'], subtitle: ['Line under the headline', 'السطر تحت العنوان', 'Zeile unter der Überschrift'], intro: ['Introduction', 'النص التعريفي', 'Einleitung'],
   applyButton: ['Apply button', 'زرار طلب الالتحاق', 'Bewerben-Button'], exploreButton: ['Courses button', 'زرار الدورات', 'Kurse-Button'], watchButton: ['Video button', 'زرار الفيديو', 'Video-Button'],
   about: ['Introduction heading', 'عنوان التعريف', 'Überschrift der Vorstellung'], aboutBody: ['Introduction text', 'نص التعريف', 'Vorstellungstext'], more: ['"Learn more" link', 'رابط اقرأ المزيد', 'Link „Mehr erfahren“'], resources: ['Resources heading', 'عنوان الموارد', 'Überschrift Ressourcen'],
   studyProgramHeading: ['Study program heading', 'عنوان البرنامج الدراسي', 'Überschrift Studienprogramm'], studyProgramCards: ['Study cards', 'كروت الدراسة', 'Studienkarten'],
