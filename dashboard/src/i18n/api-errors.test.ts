@@ -12,7 +12,7 @@ describe('describeApiError', () => {
 
   it('tells an outdated database and an outdated API apart', () => {
     expect(describeApiError(failure(503, { code: 'DATABASE_UPDATE_REQUIRED', message: 'x' }), 'ar')).toContain('npm run migration:run')
-    expect(describeApiError(failure(404, { message: 'Cannot GET /api/v1/admin/notifications' }), 'ar')).toContain('أقدم من الداشبورد')
+    expect(describeApiError(failure(404, { message: 'Cannot GET /api/v1/admin/notifications' }), 'ar')).toContain('مش الـ API بتاع المشروع ده')
     expect(describeApiError(failure(404, { message: 'Event was not found' }), 'ar')).toContain('مش موجود')
   })
 
