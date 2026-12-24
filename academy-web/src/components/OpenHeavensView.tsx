@@ -3,12 +3,15 @@
 import { useState, type FormEvent } from 'react'
 import type { Language, OpenHeavensConfig } from '@/types/cms'
 import { getLocalizedCopy } from '@/types/cms'
+import type { SiteText } from '@/site-defaults'
 
 export default function OpenHeavensView({
   config,
+  text,
   language,
   onBackHome,
 }: {
+  text: SiteText
   config: OpenHeavensConfig
   language: Language
   onBackHome?: () => void
@@ -45,7 +48,7 @@ export default function OpenHeavensView({
       const data = await response.json()
       if (!response.ok || !data.ok) throw new Error(data.error || 'Prayer request could not be sent.')
       element.reset()
-      setStatus(isAr ? 'تم إرسال طلب صلاتك، ونحن نصلي من أجلك.' : isDe ? 'Ihre Gebetsanliegen wurden gesendet. Wir beten für Sie.' : 'Your prayer request was sent. We will pray for you.')
+      setStatus(text.prayerSent)
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not send your request.')
     } finally {
@@ -80,15 +83,15 @@ export default function OpenHeavensView({
             </div>
 
             <form onSubmit={submitPrayer} className="rounded-3xl bg-ink p-6 text-white md:p-7">
-              <h2 className="font-display text-2xl font-bold">{isAr ? 'أرسل طلب صلاتك' : isDe ? 'Senden Sie Ihr Gebetsanliegen' : 'Send your prayer request'}</h2>
+              <h2 className="font-display text-2xl font-bold">{text.prayerHeading}</h2>
               <div className="mt-5 space-y-4">
-                <input name="name" required minLength={2} placeholder={isAr ? 'الاسم' : isDe ? 'Name' : 'Name'} className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 outline-none" />
-                <textarea name="prayerRequest" required minLength={5} rows={5} placeholder={isAr ? 'طلب الصلاة' : isDe ? 'Gebetsanliegen' : 'Prayer request'} className="w-full resize-y rounded-xl border border-white/15 bg-white/10 px-4 py-3 outline-none" />
-                <input name="email" type="email" placeholder={isAr ? 'البريد الإلكتروني (اختياري)' : isDe ? 'E-Mail (optional)' : 'Email (optional)'} className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 outline-none" />
-                <input name="phone" type="tel" dir="ltr" placeholder={isAr ? 'رقم واتساب (اختياري)' : isDe ? 'WhatsApp-Nummer (optional)' : 'WhatsApp number (optional)'} className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 outline-none" />
+                <input name="name" required minLength={2} placeholder={text.prayerName} className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 outline-none" />
+                <textarea name="prayerRequest" required minLength={5} rows={5} placeholder={text.prayerRequest} className="w-full resize-y rounded-xl border border-white/15 bg-white/10 px-4 py-3 outline-none" />
+                <input name="email" type="email" placeholder={text.prayerEmail} className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 outline-none" />
+                <input name="phone" type="tel" dir="ltr" placeholder={text.prayerPhone} className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 outline-none" />
               </div>
               <button disabled={submitting} className="btn-gold mt-5 w-full rounded-xl px-5 py-3 font-bold disabled:opacity-60">
-                {submitting ? (isAr ? 'جار الإرسال...' : isDe ? 'Wird gesendet...' : 'Sending...') : (isAr ? 'أرسل الطلب' : isDe ? 'Anliegen senden' : 'Send request')}
+                {submitting ? (isAr ? 'جار الإرسال...' : isDe ? 'Wird gesendet...' : 'Sending...') : text.prayerButton}
               </button>
               {status && <p role="status" className="mt-4 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm">{status}</p>}
             </form>

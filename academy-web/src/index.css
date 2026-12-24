@@ -169,6 +169,7 @@ button {
 .academy-study-card { display:flex;flex-direction:column;gap:13px;text-decoration:none;min-width:0;color:#09152c;font-weight:700; }
 .academy-study-card img { aspect-ratio:1.2;object-fit:cover;width:100%;border-radius:3px; }
 .academy-study-card>span,.academy-resource>span { display:flex;align-items:flex-start;justify-content:space-between;gap:7px;font-size:14px;line-height:1.45; }
+.academy-study-card>small { margin-top:-6px;font-weight:400;font-size:13px;line-height:1.55;color:#4a5668;white-space:pre-line; }
 .academy-study-card:hover>span,.academy-resource:hover>span {color:#865c16; }
 .academy-resource-section { padding:68px 0;background:#fff; }
 .academy-resource-section h2 {margin-bottom:24px; }

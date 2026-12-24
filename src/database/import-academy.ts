@@ -148,6 +148,9 @@ async function main() {
         await manager.query('INSERT INTO academy_website_files(filename) VALUES (?) ON DUPLICATE KEY UPDATE filename=VALUES(filename)', [filename]);
       }
       if (data.content) {
+        // The imported events replace the sample event of a new installation.
+        const [site] = await manager.query('SELECT site_seed FROM academy_site_content WHERE id=1');
+        if (Number(site?.site_seed)) await manager.query(`DELETE FROM academy_website_events WHERE legacy_id='opening-conference' AND updated_at=created_at`);
         await manager.query(`INSERT INTO academy_site_content (id, draft, published, published_at)
           VALUES (1, ?, ?, NOW()) ON DUPLICATE KEY UPDATE draft=IF(site_seed,VALUES(draft),draft), published=IF(site_seed,VALUES(published),published), published_at=IF(site_seed,VALUES(published_at),published_at), site_seed=false`, [JSON.stringify(data.content), JSON.stringify(data.content)]);
       }
@@ -171,6 +174,10 @@ async function main() {
               VALUES(?,?,?,?,?,?,?,'published',?,true,true)`,[eventId,JSON.stringify(title),JSON.stringify(copyFor('description')),JSON.stringify(copyFor('location')),dateCandidate,typeof event.link==='string'?event.link:null,typeof event.image==='string' && event.image ? new URL(event.image,process.env.ACADEMY_PUBLIC_URL??'http://localhost:3001').toString() : null,administrator.id]);
           }
           await manager.query('INSERT INTO academy_legacy_events(legacy_id,event_id) VALUES(?,?)',[event.id,eventId]);
+          await manager.query(`INSERT IGNORE INTO academy_website_files(filename) SELECT SUBSTRING_INDEX(cover_image,'/',-1) FROM events WHERE id=? AND cover_image LIKE '%/api/v1/events-media/%'`,[eventId]);
+          await manager.query(`INSERT IGNORE INTO academy_website_events(id,legacy_id,status,title,description,location,date_text,start_at,image,video_url,link,created_by)
+            SELECT id,?,'published',title,description,COALESCE(location,?),?,start_at,REPLACE(cover_image,'/api/v1/events-media/','/api/v1/academy/website/files/'),?,registration_url,created_by FROM events WHERE id=?`,
+            [event.id,JSON.stringify(copyFor('location')),JSON.stringify(dateCandidate ? { en: '', ar: '', de: '' } : copyFor('date')),typeof event.videoUrl==='string'&&event.videoUrl?event.videoUrl:null,eventId]);
         }
       }
       for (const legacy of data.users) {

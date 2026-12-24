@@ -78,13 +78,16 @@ timotheus-platform/ (this repo)
 - The old Academy content, 3 messages and 2 events are imported. The old site had no user accounts.
 - **Website:** Arabic, English and German; articles, devotionals, events, programs, contact, prayer requests and donation proofs; registration and application to the Academy.
 - **Dashboard:** users, admissions, students, courses and lessons, events, LightHouse links, Open Heavens, the AI assistant screens, the website editor and the inbox. It opens in Arabic.
-- **Two dashboards in one (built 2026-12-24, not on the live site yet):** `/dashboard` opens on a choice between Application (`/dashboard/app`) and Website (`/dashboard/website`), each with its own menu (`dashboard/src/app/areas.ts`). Users, admissions and courses are shared data and appear in both. Each side lists its own events; a new event starts on that side only, and removing one shown on both asks first. Articles, devotionals and Open Heavens texts are edited only in the website dashboard, because the Flutter app does not read them.
+- **Two dashboards in one (built 2026-12-24, not on the live site yet):** `/dashboard` opens on a choice between Application (`/dashboard/app`) and Website (`/dashboard/website`), each with its own menu (`dashboard/src/app/areas.ts`). Users, admissions and courses are shared data and appear in both. Articles, devotionals and Open Heavens texts are edited only in the website dashboard, because the Flutter app does not read them.
+- **Website dashboard, one page per section (built 2026-12-24, not on the live site yet):** the menu opens the header video, About us, the study program, articles, the daily devotional, Open Heavens, events, contact and donations directly (`/dashboard/website/content/<part>`), plus one page with every picture. The texts of the events, articles, contact, prayer and donation pages, the study card descriptions and any number of study methods and bank accounts are now edited there. Events, contact and donations can be hidden like articles.
+- **Website events have their own table (2026-12-24, migration `1798400000000`):** `academy_website_events`, edited through `/api/v1/admin/academy/website/events` (`website-events.controller.ts`). The migration copies the events the website showed, with the same ids. The app keeps `events`; `visible_on_website` on that table no longer does anything. Both are tables of the one shared database.
+- **Devotionals by date (2026-12-24):** `devotionals` in the website content. The API shows the newest one whose day has come (German time) as `dailyDevotional` and never sends later ones to visitors (`devotional-of-the-day.ts`).
 - **App home video (built 2026-12-24, not on the live site yet):** Application → Promo video (`dashboard/src/features/home-promo`, taken from the separate `friends-of-timothy-admin` dashboard). It saves to `home_featured_video` through `/api/v1/admin/home/featured-video`, and the app gets it as `featuredVideo` in `GET /api/v1/home` (`null` when the card is switched off). The newer Flutter branch `feature/notifications-module` reads the card from `GET /api/v1/home/featured-video?lang=`, which this API also serves; the app's `main` branch still shows a fixed picture.
 - **Adding and editing in the application dashboard (fixed 2026-12-24, not on the live site yet):** uploaded pictures are accepted on `localhost`, event drafts can be saved without dates or a cover, prayer schedules and meetings send their time zone, Open Heavens items can be edited, and failed saves show the server's reason. Unpublished event pictures stay private; the dashboard previews them through `GET /api/v1/admin/events/media/:filename`.
 - **Error messages (2026-12-24):** `dashboard/src/i18n/api-errors.ts` turns every API failure into a reason in the dashboard's language (API stopped, API older than the dashboard, missing migration, the refused field). A missing table or column now answers 503 with `DATABASE_UPDATE_REQUIRED` (`src/common/filters/outdated-database.filter.ts`). When you add a new API refusal, add its text there.
 - **Course management (built 2026-12-24, not on the live site yet):** Academy → Courses (`courses-panel.tsx`, `course-editor.tsx`): search, filters, status totals, pages, cover picture, required-field messages, publish/unpublish and permanent delete with confirmation (a published course must be unpublished first), and lessons that can be ordered, published, edited and deleted. Academy → Programs edits the names and descriptions of the three fixed programs and where they appear. Courses created before the migration show no dates, because none were recorded.
 - **App notifications (built 2026-12-24, not on the live site yet):** Application → Notifications writes a draft in three languages and sends it to every app user (`src/modules/notifications`). The Flutter branch `feature/notifications-module` reads it from `GET /api/v1/notifications`. It is a list inside the app, not push messages, and people see only what was sent after they registered.
-- Both need migration `1798300000000`; run `npm run migration:run` locally, and keep `DB_MIGRATE_ON_START=true` on the live site.
+- These need migrations up to `1798400000000`; run `npm run migration:run` locally, and keep `DB_MIGRATE_ON_START=true` on the live site.
 - CI passes on `main`: unit tests, builds, import, the API checks, browser flows, the website editor and the Docker images.
 
 ### Not finished or not verified
@@ -93,16 +96,16 @@ timotheus-platform/ (this repo)
 3. **Registration on the live site** and **the Flutter app against this API** have not been tested.
 4. The two old events were imported without a start date, because the old site had no full date for them.
 5. AI answers and WhatsApp are not connected to a provider. They are off by default.
-6. Form labels, error messages and the page layout of the website are in the code, not in the dashboard.
+6. The page layout, small system words (such as "Sending" and error messages) and the registration and course pages of the website are in the code, not in the dashboard. The contact page has no message form.
 7. From the application dashboard specification, these have no backend and were not built: Books, App settings, the audit log, push or scheduled notifications, and creating new programs (the program types are fixed in the database and the app).
 8. The Flutter lesson screen shows the title, description and text only. It does not show the lesson's video or attachments, although the API sends them.
 
 ## 4. Remaining plan
 
-1. Upload the new release ZIP, then on the live dashboard open Website → Website content → Top of the home page, choose "show the whole picture", publish, and check the home page.
+1. Upload the new release ZIP, then on the live dashboard open Website → Header video and picture, choose "show the whole picture", publish, and check the home page.
 2. Confirm with Mostafa that `JWT_ACCESS_SECRET` was rotated in hPanel after launch. If not, rotate it and restart the application. Everyone has to sign in again.
 3. Set the SMTP variables in hPanel, then test password recovery and registration on the live site.
-4. Set the dates of the two old events on the Events page.
+4. Set the dates of the two old events in the website dashboard → Events.
 5. Point the Flutter app to `https://tma-academy.eu/api/v1` and test sign-in, admission, courses and lessons. Merge its `feature/notifications-module` branch so the home video and notifications appear, and show lesson videos and attachments.
 
 ## 5. Releasing to the live site
@@ -166,6 +169,7 @@ Fast checks: `npx jest`, `npm --prefix dashboard test` and `npx tsc --noEmit`. T
 | Default website pictures and text | `academy-web/src/site-defaults.ts` and `src/database/seeds/academy-default-content.ts` (keep both equal; a unit test checks) |
 | Public website | `academy-web/src/App.tsx`, `academy-web/src/components/` |
 | Website content API, inbox, files | `src/modules/academy/website/academy-website.controller.ts` |
+| Website events; devotional of the day | `website-events.controller.ts`, `devotional-of-the-day.ts` in the same folder; screen in `dashboard/src/features/academy/pages/website-events.tsx` |
 | Admissions, students, courses, lessons | `src/modules/academy/academy-learning.controller.ts` |
 | One-domain serving | `src/website/website.ts`; design in `docs/superpowers/specs/2026-12-23-single-domain-design.md` |
 | Database changes | Add a migration in `src/database/mysql-migrations/`; no other folder is loaded |

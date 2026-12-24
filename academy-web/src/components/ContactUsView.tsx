@@ -2,12 +2,15 @@
 
 import type { ContactInfo, Language } from '@/types/cms'
 import { getLocalizedCopy } from '@/types/cms'
+import type { SiteText } from '@/site-defaults'
 
 export default function ContactUsView({
   bannerImage,
   contact,
+  text,
   language,
 }: {
+  text: SiteText
   bannerImage: string
   contact: ContactInfo
   language: Language
@@ -30,7 +33,7 @@ export default function ContactUsView({
           <div className={`relative min-h-[13rem] md:static ${isAr ? 'md:order-2' : 'md:order-1'}`}>
             <img
               src={bannerImage}
-              alt={isAr ? 'راسلنا' : 'Contact Us'}
+              alt={text.contactTitle}
               className="absolute bottom-0 left-0 top-0 h-full w-full object-cover object-left md:w-[62%]"
             />
           </div>
@@ -91,7 +94,7 @@ export default function ContactUsView({
               </div>
 
               <h1 className="font-display text-5xl font-black tracking-tight text-white drop-shadow sm:text-6xl">
-                {isAr ? 'راسلنا' : language === 'de' ? 'Kontakt' : 'Contact Us'}
+                {text.contactTitle}
               </h1>
 
               {/* Tapered Golden Brush-Stroke Swoosh */}
@@ -138,6 +141,7 @@ export default function ContactUsView({
         {/* Rounded White Contact Pills */}
         <div className="mt-8 space-y-5">
           {/* WhatsApp Pill */}
+          {whatsappClean && (
           <a
             href={`https://wa.me/${whatsappClean}`}
             target="_blank"
@@ -169,8 +173,10 @@ export default function ContactUsView({
               </p>
             </div>
           </a>
+          )}
 
           {/* Email Pill */}
+          {contact.emailAddress && (
           <a
             href={`mailto:${contact.emailAddress}`}
             className="group flex items-center gap-4 rounded-full border border-[#e3ddd1] bg-gradient-to-b from-white to-[#f8f5ef] px-5 py-4 shadow-[0_8px_26px_rgba(11,37,74,0.08)] transition-all hover:-translate-y-0.5 hover:border-[#e9b12a] hover:shadow-[0_12px_30px_rgba(11,37,74,0.12)] sm:gap-6 sm:px-8 sm:py-5"
@@ -200,9 +206,11 @@ export default function ContactUsView({
               </p>
             </div>
           </a>
+          )}
         </div>
 
         {/* Social Media Section */}
+        {(contact.facebookUrl || contact.instagramUrl || contact.tiktokUrl || contact.youtubeUrl) && (
         <div className="mt-12 text-center">
           {/* Golden Brush-Stroke Heading Flanked by Gold Lines */}
           <div className="flex items-center justify-center gap-3 sm:gap-4">
@@ -235,6 +243,7 @@ export default function ContactUsView({
 
           {/* Gold-Bordered Social Icons Row */}
           <div className="mt-7 flex flex-wrap items-center justify-center gap-6 sm:gap-9">
+            {contact.facebookUrl && (
             <a
               href={contact.facebookUrl}
               target="_blank"
@@ -250,9 +259,9 @@ export default function ContactUsView({
               </span>
               <span className="font-display text-base font-extrabold text-ink">Facebook</span>
             </a>
+            )}
 
-            <span aria-hidden="true" className="hidden h-14 w-[1.5px] bg-[#d9a630]/65 sm:block" />
-
+            {contact.instagramUrl && (
             <a
               href={contact.instagramUrl}
               target="_blank"
@@ -270,9 +279,9 @@ export default function ContactUsView({
               </span>
               <span className="font-display text-base font-extrabold text-ink">Instagram</span>
             </a>
+            )}
 
-            <span aria-hidden="true" className="hidden h-14 w-[1.5px] bg-[#d9a630]/65 sm:block" />
-
+            {contact.tiktokUrl && (
             <a
               href={contact.tiktokUrl}
               target="_blank"
@@ -288,11 +297,11 @@ export default function ContactUsView({
               </span>
               <span className="font-display text-base font-extrabold text-ink">TikTok</span>
             </a>
+            )}
 
-            <span aria-hidden="true" className="hidden h-14 w-[1.5px] bg-[#d9a630]/65 sm:block" />
-
+            {contact.youtubeUrl && (
             <a
-              href={contact.youtubeUrl || 'https://youtube.com'}
+              href={contact.youtubeUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="group flex flex-col items-center gap-2.5"
@@ -306,8 +315,10 @@ export default function ContactUsView({
               </span>
               <span className="font-display text-base font-extrabold text-ink">YouTube</span>
             </a>
+            )}
           </div>
         </div>
+        )}
       </div>
     </section>
   )

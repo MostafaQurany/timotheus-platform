@@ -106,6 +106,8 @@ const copy = {
   wholePicture: ['Show the whole picture', 'اعرض الصورة كاملة', 'Ganzes Bild zeigen'],
   noTopic: ['No topic', 'من غير موضوع', 'Kein Thema'],
   steps: ['Steps', 'الخطوات', 'Schritte'],
+  allPictures: ['All pictures', 'كل صور الموقع', 'Alle Bilder'],
+  allPicturesHint: ['Every picture of the website on one page', 'كل صور الموقع في صفحة واحدة', 'Alle Bilder der Website auf einer Seite'],
   chooseArea: ['Choose the part of the website you want to change.', 'اختار الجزء اللي عايز تغيّره من الموقع.', 'Wählen Sie den Bereich der Website, den Sie ändern möchten.'],
   backAreas: ['All parts of the website', 'كل أجزاء الموقع', 'Alle Bereiche der Website'],
   editingLanguage: ['Text language', 'لغة النصوص', 'Textsprache'],

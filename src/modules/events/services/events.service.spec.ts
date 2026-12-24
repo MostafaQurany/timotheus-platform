@@ -18,6 +18,7 @@ describe('EventsService', () => {
       findOne: jest.fn(),
       findAndCount: jest.fn(),
       remove: jest.fn(),
+      query: jest.fn(async () => []),
     };
     coverages = {
       create: jest.fn((value) => value),
@@ -176,5 +177,15 @@ describe('EventsService', () => {
   it('serves the promo video of the app home screen', async () => {
     homeVideo.findOne.mockResolvedValue({ id: 'academy-promo' });
     await expect(service.findPublishedMedia('00000000-0000-0000-0000-000000000000.mp4')).resolves.toHaveProperty('path');
+  });
+
+  it('keeps the picture of a deleted event while the website uses the file', async () => {
+    const coverImage = 'https://api.example.test/api/v1/events-media/00000000-0000-0000-0000-000000000000.jpg';
+    events.findOne.mockResolvedValue({ id: 'event-1', coverImage });
+    events.query.mockResolvedValueOnce([{ filename: 'x' }]);
+    await service.removeEvent('event-1');
+    expect(storage.removeByUrl).not.toHaveBeenCalled();
+    await service.removeEvent('event-1');
+    expect(storage.removeByUrl).toHaveBeenCalledWith(coverImage);
   });
 });

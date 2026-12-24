@@ -9,6 +9,8 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { EventsMediaStorageService, UploadedEventFile } from '../../events/services/events-media-storage.service';
 import { academyDefaultContent } from '../../../database/seeds/academy-default-content';
 import { AdminRolesGuard } from '../../../common/guards/admin-roles.guard';
+import { withDevotionalOfTheDay } from './devotional-of-the-day';
+import { publishedWebsiteEvents } from './website-events.controller';
 
 class SubmissionDto {
   @IsIn(['contact', 'prayer', 'donation']) type: string;
@@ -53,6 +55,7 @@ export function withSiteDefaults(content: Record<string, any> | null | undefined
   const donations = content.donationSettings;
   return {
     ...content,
+    devotionals: content.devotionals ?? [],
     ...(content.heroVideo ? { heroVideo: { posterFit: 'cover', ...content.heroVideo } } : {}),
     ...(donations && !donations.translations ? { donationSettings: { ...donations, translations: { ...donationSettings.translations, ar: { title: donations.title, intro: donations.intro } } } } : {}),
     siteImages: { ...siteImages, ...content.siteImages },
@@ -78,15 +81,18 @@ export class AcademyWebsiteController {
   async sharedContent(@Query('channel') channel = 'website') {
     if (channel !== 'website' && channel !== 'mobile') throw new BadRequestException('Invalid channel');
     const column = channel === 'website' ? 'visible_on_website' : 'visible_on_mobile';
-    const events = await this.db.query(`SELECT id,title,description,start_at AS "startAt",end_at AS "endAt",location,cover_image AS "coverImage",registration_url AS "registrationUrl" FROM events WHERE status='published' AND ${column}=true ORDER BY start_at IS NULL,start_at,id`);
+    // The website and the app keep their events in separate tables.
+    const events = channel === 'website'
+      ? await publishedWebsiteEvents(this.db)
+      : (await this.db.query(`SELECT id,title,description,start_at AS "startAt",end_at AS "endAt",location,cover_image AS "coverImage",registration_url AS "registrationUrl" FROM events WHERE status='published' AND visible_on_mobile=true ORDER BY start_at IS NULL,start_at,id`)).map(hydrateJson);
     const programs = await this.db.query(`SELECT id,type,title,description,coverImageUrl, CASE WHEN type='built_on_the_rock' THEN 'built-on-rock' ELSE replace(type,'_','-') END AS slug FROM programs WHERE isActive=true AND ${column}=true ORDER BY createdAt,id`);
     const [row] = await this.db.query('SELECT published FROM academy_site_content WHERE id=1');
-    const snapshot = hydrateJson(row)?.published ?? {};
+    const snapshot = withDevotionalOfTheDay(hydrateJson(row)?.published ?? {});
     const sections: Record<string, unknown> = {};
     for (const key of ['articleContent','articleTopics','dailyDevotional','openHeavens']) {
       if (snapshot.visibility?.[key]?.[channel] !== false && snapshot[key] !== undefined) sections[key] = snapshot[key];
     }
-    return { success: true, data: { events: events.map(hydrateJson), programs: programs.map(hydrateJson), ...sections } };
+    return { success: true, data: { events, programs: programs.map(hydrateJson), ...sections } };
   }
 
   @Get('content')
@@ -95,25 +101,11 @@ export class AcademyWebsiteController {
     hydrateJson(row);
     if (!row?.published) return { success: true, data: null, unpublished: Boolean(row) };
     const shared = (await this.sharedContent('website')).data;
-    const mappings = await this.db.query('SELECT legacy_id,event_id FROM academy_legacy_events');
-    const mapped = new Set(mappings.map(item => item.legacy_id));
-    const legacyEvents = Array.isArray(row.published.events) ? row.published.events.filter(event => !mapped.has(event.id)) : [];
-    const canonical = shared.events.map(event => {
-      const legacyId = mappings.find(item => item.event_id === event.id)?.legacy_id;
-      const legacy = Array.isArray(row.published.events) ? row.published.events.find(item => item.id === legacyId) : undefined;
-      const localized = Object.fromEntries(['en','ar','de'].map(locale => [locale, {
-        title: event.title?.[locale] ?? event.title?.en ?? '',
-        description: event.description?.[locale] ?? event.description?.en ?? '',
-        location: event.location?.[locale] ?? event.location?.en ?? '',
-        date: event.startAt ? new Date(event.startAt).toISOString().slice(0, 10) : legacy?.translations?.[locale]?.date ?? legacy?.date ?? '',
-      }]));
-      return { id: event.id, ...localized.en, link: event.registrationUrl ?? '', image: event.coverImage ?? '/images/events-hall.jpg', videoUrl: legacy?.videoUrl ?? '', translations: localized };
-    });
-    const websiteContent = { ...row.published };
+    const websiteContent = withDevotionalOfTheDay({ ...row.published });
     for (const key of ['articleContent','articleTopics','dailyDevotional','openHeavens']) {
       if (websiteContent.visibility?.[key]?.website === false) delete websiteContent[key];
     }
-    return { success: true, data: { ...websiteContent, events: [...canonical, ...legacyEvents], sharedPrograms: shared.programs } };
+    return { success: true, data: { ...websiteContent, events: shared.events, sharedPrograms: shared.programs } };
   }
 
   @Get('preview/:token')
@@ -122,7 +114,7 @@ export class AcademyWebsiteController {
     const digest=createHash('sha256').update(token).digest('hex');
     const [row] = await this.db.query('SELECT content FROM academy_site_previews WHERE token_hash=? AND expires_at>now()',[digest]);
     if (!row) throw new NotFoundException('Preview expired or unavailable');
-    return { success:true, data:hydrateJson(row).content };
+    return { success:true, data:{ ...withDevotionalOfTheDay(hydrateJson(row).content), events:await publishedWebsiteEvents(this.db) } };
   }
 
   @Post('submissions')

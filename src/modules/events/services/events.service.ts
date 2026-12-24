@@ -188,7 +188,10 @@ export class EventsService {
   async removeEvent(id: string) {
     const event = await this.findEvent(id);
     await this.eventRepository.remove(event);
-    await this.mediaStorage.removeByUrl(event.coverImage);
+    // The website can use the same file for its own copy of this event.
+    const filename = event.coverImage?.split('/').pop();
+    const [website] = filename ? await this.eventRepository.query('SELECT filename FROM academy_website_files WHERE filename = ?', [filename]) : [];
+    if (!website) await this.mediaStorage.removeByUrl(event.coverImage);
     return { success: true, message: 'Event deleted successfully' };
   }
 

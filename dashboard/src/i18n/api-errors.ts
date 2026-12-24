@@ -29,6 +29,10 @@ const fields: Record<string, Text> = {
   videoUrl: ['Video link', 'رابط الفيديو', 'Videolink'],
   mediaUrl: ['File link', 'رابط الملف', 'Dateilink'],
   destinationUrl: ['Destination link', 'رابط الوجهة', 'Ziellink'],
+  image: ['Picture', 'الصورة', 'Bild'],
+  link: ['Registration link', 'رابط التسجيل', 'Anmeldelink'],
+  dateText: ['Date text', 'نص التاريخ', 'Datumstext'],
+  location: ['Location', 'المكان', 'Ort'],
   registrationUrl: ['Registration link', 'رابط التسجيل', 'Anmeldelink'],
   meetingLink: ['Meeting link', 'رابط اللقاء', 'Meetinglink'],
   joiningLink: ['Joining link', 'رابط الانضمام', 'Beitrittslink'],
@@ -60,7 +64,7 @@ const languages: Record<string, Text> = {
 
 const rules: [RegExp, Text][] = [
   [/should not exist/, ['is not accepted by the running API', 'مش مقبول في نسخة الـ API الشغالة', 'wird von der laufenden API nicht akzeptiert']],
-  [/must be a URL address/, ['must be a full link that starts with https://', 'لازم يكون رابط كامل يبدأ بـ https://', 'muss ein vollständiger Link sein, der mit https:// beginnt']],
+  [/must be a URL address|(image|videoUrl|link) must match/, ['must be a full link that starts with https://', 'لازم يكون رابط كامل يبدأ بـ https://', 'muss ein vollständiger Link sein, der mit https:// beginnt']],
   [/ISO 8601|(startAt|endAt|meetingDate) must match/, ['is not a valid date', 'مش تاريخ صحيح', 'ist kein gültiges Datum']],
   [/(Time) must match/, ['is not a valid time', 'مش وقت صحيح', 'ist keine gültige Uhrzeit']],
   [/shorter than or equal to (\d+)/, ['must be at most $1 characters', 'لازم يكون $1 حرف بالكتير', 'darf höchstens $1 Zeichen haben']],
@@ -70,10 +74,11 @@ const rules: [RegExp, Text][] = [
 
 /** Refusals the API words for developers, as the person using the dashboard should read them. */
 const refusals: [RegExp, Text][] = [
-  [/must be provided in English, Arabic, and German|^A title in \w+ is required|need unique languages and non-empty titles/, ['Fill in all three languages before publishing.', 'اكتب البيانات باللغات التلاتة قبل النشر.', 'Füllen Sie vor dem Veröffentlichen alle drei Sprachen aus.']],
+  [/Write the event title/, ['Write the event title.', 'اكتب عنوان الحدث.', 'Geben Sie den Titel der Veranstaltung ein.']],
+  [/must be provided in English, Arabic, and German|^Write the title in all three languages|^A title in \w+ is required|need unique languages and non-empty titles/, ['Fill in all three languages before publishing.', 'اكتب البيانات باللغات التلاتة قبل النشر.', 'Füllen Sie vor dem Veröffentlichen alle drei Sprachen aus.']],
   [/cover image is required before/, ['Add a cover picture before publishing.', 'ضيف صورة غلاف قبل النشر.', 'Fügen Sie vor dem Veröffentlichen ein Titelbild hinzu.']],
   [/start and end dates are required/, ['Choose the start and end dates before publishing.', 'اختار تاريخ البدء والانتهاء قبل النشر.', 'Wählen Sie vor dem Veröffentlichen Start- und Enddatum.']],
-  [/end date cannot be before|end time must be later/, ['The end must be after the start.', 'الانتهاء لازم يكون بعد البدء.', 'Das Ende muss nach dem Beginn liegen.']],
+  [/end date cannot be before|cannot end before it starts|end time must be later/, ['The end must be after the start.', 'الانتهاء لازم يكون بعد البدء.', 'Das Ende muss nach dem Beginn liegen.']],
   [/At least one media item/, ['Add at least one picture or video before publishing.', 'ضيف صورة أو فيديو واحد على الأقل قبل النشر.', 'Fügen Sie mindestens ein Bild oder Video hinzu.']],
   [/destination URL is required/, ['Add a full destination link that starts with https://', 'ضيف رابط وجهة كامل يبدأ بـ https://', 'Fügen Sie einen vollständigen Ziellink mit https:// hinzu.']],
   [/(Schedule|Meeting) title is required|Published (schedule|meeting) requires/, ['Write the title and choose the day and time.', 'اكتب العنوان واختار اليوم والوقت.', 'Geben Sie Titel, Tag und Uhrzeit ein.']],

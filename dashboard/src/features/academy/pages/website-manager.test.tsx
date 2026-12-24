@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { academyDefaultContent } from '../../../../../src/database/seeds/academy-default-content'
 import { LocaleProvider } from '../../../i18n/locale-provider'
-import { getIn, journeyStep, parts, setIn } from '../website-parts'
+import { getIn, journeyStep, parts, pictures, setIn } from '../website-parts'
 import { WebsiteManager } from './website-manager'
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn() }))
@@ -14,7 +14,7 @@ vi.mock('../../../lib/axios', () => ({ apiClient: api }))
 
 const seed = academyDefaultContent as unknown as Record<string, unknown>
 function open(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
-  return { client, ...render(<QueryClientProvider client={client}><LocaleProvider><MemoryRouter><WebsiteManager view="content" /></MemoryRouter></LocaleProvider></QueryClientProvider>) }
+  return { client, ...render(<QueryClientProvider client={client}><LocaleProvider><MemoryRouter initialEntries={['/website']}><Routes><Route path="/website" element={<WebsiteManager view="content" />} /><Route path="/website/content/:partId" element={<WebsiteManager view="content" />} /></Routes></MemoryRouter></LocaleProvider></QueryClientProvider>) }
 }
 
 describe('website content paths', () => {
@@ -57,7 +57,7 @@ describe('WebsiteManager', () => {
     api.post.mockImplementation((url: string) => url.endsWith('/media') ? new Promise(resolve => { finish = resolve }) : Promise.resolve({ data: { data: {} } }))
     const user = userEvent.setup()
     open()
-    await user.click(await screen.findByRole('button', { name: /أول الصفحة الرئيسية/ }))
+    await user.click(await screen.findByRole('link', { name: /^فيديو وصورة أول الصفحة/ }))
     const publish = screen.getByRole('button', { name: 'نشر على الموقع' })
     await user.upload(screen.getByLabelText('تغيير الصورة: الصورة الرئيسية'), new File(['x'], 'a.jpg', { type: 'image/jpeg' }))
     await waitFor(() => expect(publish).toBeDisabled())
@@ -79,10 +79,10 @@ describe('WebsiteManager', () => {
     const user = userEvent.setup()
     open()
     for (const part of parts.filter(item => !item.link)) {
-      await user.click(await screen.findByRole('button', { name: new RegExp(`^${part.title[1]}`) }))
+      await user.click(await screen.findByRole('link', { name: new RegExp(`^${part.title[1]}`) }))
       for (const language of ['الإنجليزية', 'الألمانية', 'العربية']) await user.click(screen.getByRole('button', { name: language }))
       for (const field of part.fields.filter(item => item.path.startsWith('siteImages.'))) expect(screen.getAllByLabelText(/^تغيير الصورة/).length, field.path).toBeGreaterThan(0)
-      await user.click(screen.getByRole('button', { name: 'كل أجزاء الموقع' }))
+      await user.click(screen.getByRole('link', { name: 'كل أجزاء الموقع' }))
     }
     expect(api.put).not.toHaveBeenCalled()
   }, 30_000)
@@ -90,25 +90,63 @@ describe('WebsiteManager', () => {
   it('offers a picture for each of the four journey steps', async () => {
     const user = userEvent.setup()
     open()
-    await user.click(await screen.findByRole('button', { name: /^خطوات الرحلة/ }))
+    await user.click(await screen.findByRole('link', { name: /^خطوات الرحلة/ }))
     expect(screen.getAllByLabelText('تغيير الصورة: الصورة')).toHaveLength(4)
   })
 
   it('adds an article with every field and keeps unsaved work after leaving the page', async () => {
     const user = userEvent.setup()
     const { client, unmount } = open()
-    await user.click(await screen.findByRole('button', { name: /^المقالات/ }))
+    await user.click(await screen.findByRole('link', { name: /^المقالات/ }))
     const count = academyDefaultContent.articleContent.ar.articles.length
     const list = screen.getByRole('heading', { name: new RegExp(`^المقالات \\(${count}\\)`) }).closest('section')!
     await user.click(within(list).getByRole('button', { name: /إضافة عنصر/ }))
     unmount()
     open(client)
-    await user.click(await screen.findByRole('button', { name: /^المقالات/ }))
+    await user.click(await screen.findByRole('link', { name: /^المقالات/ }))
     await user.click(screen.getByRole('button', { name: 'حفظ المسودة' }))
     await waitFor(() => expect(api.put).toHaveBeenCalled())
     const added = api.put.mock.calls[0][1].content.articleContent.ar.articles
     expect(added).toHaveLength(count + 1)
     expect(Object.keys(added.at(-1))).toEqual(expect.arrayContaining(['id', 'title', 'excerpt', 'content', 'image', 'topicId']))
     expect(api.post).not.toHaveBeenCalledWith('/admin/academy/website/content/publish')
+  })
+
+  it('changes any picture from the page with all of them', async () => {
+    const user = userEvent.setup()
+    open()
+    await user.click(await screen.findByRole('link', { name: /^كل صور الموقع/ }))
+    const count = pictures(seed, 'ar', 'ar').reduce((total, group) => total + group.items.length, 0)
+    expect(count).toBeGreaterThan(20)
+    expect(screen.getAllByLabelText(/^تغيير الصورة/)).toHaveLength(count)
+    api.post.mockResolvedValueOnce({ data: { data: { mediaUrl: 'https://example.org/logo.png' } } })
+    await user.upload(screen.getByLabelText('تغيير الصورة: لوجو الأكاديمية'), new File(['x'], 'a.png', { type: 'image/png' }))
+    await waitFor(() => expect(screen.getByRole('img', { name: 'لوجو الأكاديمية' })).toHaveAttribute('src', 'https://example.org/logo.png'))
+  })
+
+  it('keeps the cursor in place while typing in the middle of a text', async () => {
+    const user = userEvent.setup()
+    open()
+    await user.click(await screen.findByRole('link', { name: /^من نحن/ }))
+    const field = screen.getByLabelText<HTMLTextAreaElement>('عنوان من نحن')
+    const before = field.value
+    await user.type(field, 'أبج', { initialSelectionStart: 2, initialSelectionEnd: 2 })
+    expect(field.value).toBe(`${before.slice(0, 2)}أبج${before.slice(2)}`)
+    expect(field.selectionStart).toBe(5)
+  })
+
+  it('plans devotionals one day after the other', async () => {
+    const user = userEvent.setup()
+    open()
+    await user.click(await screen.findByRole('link', { name: /^التأمل اليومي/ }))
+    const list = screen.getByRole('heading', { name: /^التأملات بالتاريخ/ }).closest('section')!
+    const add = within(list).getByRole('button', { name: /إضافة عنصر/ })
+    await user.click(add)
+    await user.click(add)
+    await user.click(screen.getByRole('button', { name: 'حفظ المسودة' }))
+    await waitFor(() => expect(api.put).toHaveBeenCalled())
+    const [first, second] = api.put.mock.calls[0][1].content.devotionals
+    expect(Date.parse(second.day) - Date.parse(first.day)).toBe(86_400_000)
+    expect(first.translations.ar).toEqual({ title: '', paragraphs: [], verse: '', reference: '' })
   })
 })

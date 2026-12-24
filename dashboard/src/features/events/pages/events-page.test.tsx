@@ -69,7 +69,7 @@ const coverage: EventCoverage = {
   updatedAt: '2026-01-02T00:00:00.000Z',
 }
 
-function renderPage(area: 'app' | 'website' = 'app') {
+function renderPage() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -77,7 +77,7 @@ function renderPage(area: 'app' | 'website' = 'app') {
   return render(
     <QueryClientProvider client={queryClient}>
       <LocaleProvider>
-        <EventsPageComponent area={area} />
+        <EventsPageComponent />
       </LocaleProvider>
     </QueryClientProvider>,
   )
@@ -136,22 +136,15 @@ describe('EventsPage', () => {
     expect(coverInput).toHaveValue('https://example.org/cover.jpg')
   })
 
-  it('keeps the website events separate and warns before removing a shared one', async () => {
+  it('lists and saves only the events of the app', async () => {
     const user = userEvent.setup()
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
-    renderPage('website')
-
-    expect(await screen.findByText('Also shown on the app')).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'Coverage' })).not.toBeInTheDocument()
-    expect(eventsApi.list).toHaveBeenCalledWith(expect.objectContaining({ page: 1, limit: 20, channel: 'website' }))
-    await user.click(screen.getByRole('button', { name: 'Delete: Spring retreat' }))
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('disappear from both'))
-    expect(eventsApi.remove).not.toHaveBeenCalled()
-
+    vi.mocked(eventsApi.create).mockResolvedValue(event)
+    renderPage()
+    await screen.findByText('Spring retreat')
+    expect(eventsApi.list).toHaveBeenCalledWith(expect.objectContaining({ page: 1, limit: 20, channel: 'mobile' }))
     await user.click(screen.getByRole('button', { name: 'Add event' }))
-    expect(screen.getByRole('checkbox', { name: 'Website' })).toBeChecked()
-    expect(screen.getByRole('checkbox', { name: 'Mobile app' })).not.toBeChecked()
-    confirm.mockRestore()
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await waitFor(() => expect(eventsApi.create).toHaveBeenCalledWith(expect.objectContaining({ visibleOnWebsite: false, visibleOnMobile: true })))
   })
 
   it('loads coverage management when its tab is selected', async () => {

@@ -1083,17 +1083,10 @@ function hydrateCms(input: Partial<CmsContent> | null | undefined): CmsContent {
           ...input?.donationSettings?.translations?.de,
         },
       },
-      numbers: (() => {
-        const savedNumbers = input?.donationSettings?.numbers ?? []
-        const bankTransfer = savedNumbers.find((item) =>
-          /bank|تحويل بنكي/i.test(item.label),
-        )
-        return [
-          bankTransfer && !/أضف|add/i.test(bankTransfer.number)
-            ? bankTransfer
-            : defaults.donationSettings.numbers[0],
-        ]
-      })(),
+      // Every saved account is shown. The built-in one appears only when nothing was ever saved.
+      numbers: (input?.donationSettings?.numbers ?? defaults.donationSettings.numbers).filter(
+        (item) => item.number?.trim() && !/أضف|^add\b/i.test(item.number),
+      ),
     },
     heroVideo: {
       ...defaults.heroVideo,
@@ -1184,6 +1177,7 @@ function hydrateCms(input: Partial<CmsContent> | null | undefined): CmsContent {
       return {
         id: card.id,
         title: { ...defaultCard?.title, ...card.title },
+        description: card.description,
         image: card.image || defaultCard?.image || '/images/about-bible.jpg',
       }
     }),
@@ -1586,93 +1580,37 @@ function AllArticlesPage({
   )
 }
 
-function DonationsPage({ partnerImage, settings, language }: { partnerImage: string; settings: DonationSettings; language: Language }) {
+function DonationsPage({ text, partnerImage, settings, language }: { text: SiteText; partnerImage: string; settings: DonationSettings; language: Language }) {
   const [status, setStatus] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [copied, setCopied] = useState('')
   const [proofName, setProofName] = useState('')
   const [proofPreview, setProofPreview] = useState('')
-  const copy =
-    language === 'ar'
-      ? {
-          kicker: 'ادعم الرسالة',
-          title: settings.title,
-          intro: settings.intro,
-          bankTransferTo: 'التحويل البنكي إلى',
-          transferReason: 'سبب التحويل',
-          copied: 'تم النسخ',
-          copyIban: 'نسخ IBAN',
-          thankYou: 'شكراً لك',
-          donationDetailsTitle: 'أرسل تفاصيل تبرعك',
-          donationDetailsIntro: 'بعد التحويل، املأ البيانات التالية ليساعدنا ذلك في مراجعة التبرع والتواصل معك عند الحاجة.',
-          fullName: 'الاسم الكامل',
-          phone: 'رقم التليفون',
-          email: 'البريد الإلكتروني',
-          donationImage: 'صورة التبرع',
-          optional: 'اختياري',
-          uploadHint: 'ارفع صورة التحويل — JPG أو PNG حتى 2.5MB',
-          imageReady: 'تم اختيار الصورة وجاهزة للإرسال',
-          sending: 'جار الإرسال...',
-          submit: 'إرسال بيانات التبرع',
-          submitted: 'تم استلام بيانات التبرع، شكرًا لمساهمتك.',
-          submitError: 'تعذر إرسال البيانات الآن.',
-          partnerKicker: 'شريكنا الداعم',
-          partnerTitle: 'بدعم من شريكنا',
-          partnerAlt: 'لايتهاوس للإرسالية العربية - الشريك الراعي',
-        }
-      : language === 'de'
-        ? {
-            kicker: 'Unterstütze die Mission',
-            title: settings.translations?.de?.title || settings.title,
-            intro: settings.translations?.de?.intro || settings.intro,
-            bankTransferTo: 'Banküberweisung an',
-            transferReason: 'Verwendungszweck',
-            copied: 'Kopiert',
-            copyIban: 'IBAN kopieren',
-            thankYou: 'Vielen Dank',
-            donationDetailsTitle: 'Spendenangaben senden',
-            donationDetailsIntro: 'Fülle nach der Überweisung die folgenden Angaben aus, damit wir deine Spende prüfen und dich bei Bedarf kontaktieren können.',
-            fullName: 'Vollständiger Name',
-            phone: 'Telefonnummer',
-            email: 'E-Mail-Adresse',
-            donationImage: 'Spendenbeleg',
-            optional: 'optional',
-            uploadHint: 'Überweisungsbeleg hochladen — JPG oder PNG, bis zu 2,5 MB',
-            imageReady: 'Bild ausgewählt und zum Senden bereit',
-            sending: 'Wird gesendet...',
-            submit: 'Spendenangaben senden',
-            submitted: 'Deine Spendenangaben wurden empfangen. Vielen Dank für deine Unterstützung.',
-            submitError: 'Die Angaben konnten derzeit nicht gesendet werden.',
-            partnerKicker: 'Unser Förderpartner',
-            partnerTitle: 'Unterstützt von unserem Partner',
-            partnerAlt: 'Lighthouse Arabische Mission - Förderpartner',
-          }
-        : {
-            kicker: 'Support the mission',
-            title: settings.translations?.en?.title || settings.title,
-            intro: settings.translations?.en?.intro || settings.intro,
-            bankTransferTo: 'Bank transfer to',
-            transferReason: 'Reason for transfer',
-            copied: 'Copied',
-            copyIban: 'Copy IBAN',
-            thankYou: 'Thank you',
-            donationDetailsTitle: 'Submit your donation details',
-            donationDetailsIntro: 'After completing the transfer, fill in the details below so we can review your donation and contact you if needed.',
-            fullName: 'Full name',
-            phone: 'Phone number',
-            email: 'Email address',
-            donationImage: 'Donation receipt',
-            optional: 'optional',
-            uploadHint: 'Upload your transfer receipt — JPG or PNG, up to 2.5 MB',
-            imageReady: 'Image selected and ready to submit',
-            sending: 'Sending...',
-            submit: 'Submit donation details',
-            submitted: 'Your donation details have been received. Thank you for your support.',
-            submitError: 'Could not submit your details right now.',
-            partnerKicker: 'Our supporting partner',
-            partnerTitle: 'Supported by our partner',
-            partnerAlt: 'Lighthouse Arabische Mission - supporting partner',
-          }
+  const heading = settings.translations?.[language]
+  const system = {
+    ar: { copied: 'تم النسخ', optional: 'اختياري', uploadHint: 'ارفع صورة التحويل — JPG أو PNG حتى 2.5MB', imageReady: 'تم اختيار الصورة وجاهزة للإرسال', sending: 'جار الإرسال...', submitError: 'تعذر إرسال البيانات الآن.' },
+    de: { copied: 'Kopiert', optional: 'optional', uploadHint: 'Überweisungsbeleg hochladen — JPG oder PNG, bis zu 2,5 MB', imageReady: 'Bild ausgewählt und zum Senden bereit', sending: 'Wird gesendet...', submitError: 'Die Angaben konnten derzeit nicht gesendet werden.' },
+    en: { copied: 'Copied', optional: 'optional', uploadHint: 'Upload your transfer receipt — JPG or PNG, up to 2.5 MB', imageReady: 'Image selected and ready to submit', sending: 'Sending...', submitError: 'Could not submit your details right now.' },
+  }[language]
+  const copy = {
+    ...system,
+    title: heading?.title || settings.title,
+    intro: heading?.intro || settings.intro,
+    bankTransferTo: text.donationTransferTo,
+    transferReason: text.donationReason,
+    copyIban: text.donationCopy,
+    thankYou: text.donationThanks,
+    donationDetailsTitle: text.donationFormTitle,
+    donationDetailsIntro: text.donationFormIntro,
+    fullName: text.donationName,
+    phone: text.donationPhone,
+    email: text.donationEmail,
+    donationImage: text.donationProof,
+    submit: text.donationButton,
+    submitted: text.donationSent,
+    partnerKicker: text.partnerKicker,
+    partnerTitle: text.partnerTitle,
+  }
 
   return (
     <main className="min-h-screen px-5 pb-24 pt-32 md:px-10 md:pt-40">
@@ -1690,8 +1628,8 @@ function DonationsPage({ partnerImage, settings, language }: { partnerImage: str
               <p className="mt-3 font-display text-2xl font-semibold text-parchment">{item.label}</p>
               <p className="mt-6 text-xs uppercase tracking-[0.2em] text-parchment/50">IBAN</p>
               <p className="mt-2 break-words font-latin text-xl tracking-wide text-parchment sm:text-2xl" dir="ltr">{item.number}</p>
-              <p className="mt-5 text-xs uppercase tracking-[0.2em] text-parchment/50">{copy.transferReason}</p>
-              <p className="mt-2 text-base text-parchment/80">{item.note.replace(/^Reason for transfer:\s*/i, '')}</p>
+              {item.note && <><p className="mt-5 text-xs uppercase tracking-[0.2em] text-parchment/50">{copy.transferReason}</p>
+              <p className="mt-2 text-base text-parchment/80">{item.note.replace(/^Reason for transfer:\s*/i, '')}</p></>}
               <button type="button" onClick={() => { navigator.clipboard?.writeText(item.number); setCopied(item.number); window.setTimeout(() => setCopied(''), 1800) }} className="mt-5 min-h-11 rounded-full border border-gold/35 px-4 py-2 text-sm text-gold-300 transition-colors hover:bg-gold hover:text-ink">{copied === item.number ? copy.copied : copy.copyIban}</button>
             </div>
           ))}
@@ -1719,7 +1657,7 @@ function DonationsPage({ partnerImage, settings, language }: { partnerImage: str
         <section className="mt-16 px-4 py-6 text-center" aria-label={copy.partnerTitle}>
           <p className="font-latin text-xs uppercase tracking-[0.3em] text-gold-300/75">{copy.partnerKicker}</p>
           <p className="mt-3 font-display text-xl font-semibold text-parchment">{copy.partnerTitle}</p>
-          <img src={partnerImage} alt={copy.partnerAlt} className="mx-auto mt-7 h-auto max-h-32 w-full max-w-md object-contain brightness-0 invert opacity-90" />
+          <img src={partnerImage} alt={copy.partnerTitle} className="mx-auto mt-7 h-auto max-h-32 w-full max-w-md object-contain brightness-0 invert opacity-90" />
         </section>
       </div>
     </main>
@@ -1806,7 +1744,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
   const site = cms.siteText[language]
   const images = cms.siteImages
   const text = { ...site, ...(language === 'ar' ? { search: 'بحث', menu: 'القائمة', skip: 'انتقل إلى المحتوى' } : language === 'de' ? { search: 'Suche', menu: 'Menü', skip: 'Zum Inhalt springen' } : { search: 'Search', menu: 'Menu', skip: 'Skip to content' }) }
-  const visibilityFor: Record<string,string> = {'#articles':'articleContent','#daily-devotional':'dailyDevotional','#new-heavens':'openHeavens'}
+  const visibilityFor: Record<string,string> = {'#articles':'articleContent','#daily-devotional':'dailyDevotional','#new-heavens':'openHeavens','#events':'events','#contact':'contactInfo','#donations':'donationSettings'}
   const visible = (href:string) => !visibilityFor[href] || cms.visibility?.[visibilityFor[href]]?.website !== false
   const pageNav = (copy?.nav ?? nav).filter(item=>visible(item.href))
   const pageSteps = (copy ? steps.map((item, index) => ({ ...item, ...copy.steps[index] })) : steps).map(
@@ -1889,7 +1827,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
         return
       }
       setShowAllArticles(h === '#all-articles')
-      setShowDonations(h === '#donations')
+      setShowDonations(h === '#donations' && visible(h))
       if (!visible(h === '#all-articles' || h.startsWith('#article/') ? '#articles' : h)) { window.location.hash = '#top'; return }
       if (h.startsWith('#article/')) {
         const slug = decodeURIComponent(h.slice('#article/'.length))
@@ -2012,23 +1950,24 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
           <div className="academy-header-actions">
             <button type="button" className="academy-icon-button" onClick={()=>setSearchOpen(true)} aria-label={text.search}><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="1.8" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button>
             <div className="academy-language" aria-label={language === 'ar' ? 'اللغة' : language === 'de' ? 'Sprache' : 'Language'}>{(['ar','en','de'] as Language[]).map(locale=><button key={locale} type="button" onClick={()=>setLanguage(locale)} aria-pressed={language===locale}>{locale.toUpperCase()}</button>)}</div>
-            <a className="academy-donate" href="#donations" onClick={()=>navigateTo('#donations')}>{text.donate}</a>
+            {visible('#donations')&&<a className="academy-donate" href="#donations" onClick={()=>navigateTo('#donations')}>{text.donate}</a>}
             <button className="academy-button academy-button-primary academy-header-apply" type="button" onClick={()=>setRegisterOpen(true)}>{currentUser?currentUser.name.split(' ')[0]:text.apply}</button>
             <button className="academy-icon-button academy-menu-toggle" type="button" onClick={()=>setOpen(value=>!value)} aria-expanded={open} aria-controls="academy-mobile-menu" aria-label={text.menu}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{open?<path d="m6 6 12 12M18 6 6 18"/>:<path d="M4 6h16M4 12h16M4 18h16"/>}</svg></button>
           </div>
         </div>
-        {open&&<nav id="academy-mobile-menu" className="academy-mobile-nav" aria-label={text.menu}>{pageNav.map(item=><a href={item.href} key={item.href} onClick={()=>{setOpen(false);navigateTo(item.href)}}>{item.label}</a>)}<a href="#donations" onClick={()=>{setOpen(false);navigateTo('#donations')}}>{text.donate}</a><button type="button" className="academy-button academy-button-primary" onClick={()=>{setOpen(false);setRegisterOpen(true)}}>{text.apply}</button><div className="academy-language" aria-label="Language">{(['ar','en','de'] as Language[]).map(locale=><button type="button" key={locale} aria-pressed={language===locale} onClick={()=>setLanguage(locale)}>{locale.toUpperCase()}</button>)}</div></nav>}
+        {open&&<nav id="academy-mobile-menu" className="academy-mobile-nav" aria-label={text.menu}>{pageNav.map(item=><a href={item.href} key={item.href} onClick={()=>{setOpen(false);navigateTo(item.href)}}>{item.label}</a>)}{visible('#donations')&&<a href="#donations" onClick={()=>{setOpen(false);navigateTo('#donations')}}>{text.donate}</a>}<button type="button" className="academy-button academy-button-primary" onClick={()=>{setOpen(false);setRegisterOpen(true)}}>{text.apply}</button><div className="academy-language" aria-label="Language">{(['ar','en','de'] as Language[]).map(locale=><button type="button" key={locale} aria-pressed={language===locale} onClick={()=>setLanguage(locale)}>{locale.toUpperCase()}</button>)}</div></nav>}
       </header>
       <main id="main-content" tabIndex={-1}>
       {preview&&<div role="status" className="academy-admission-status">{language==='ar'?'معاينة المسودة':language==='de'?'Entwurfsvorschau':'Draft preview'}</div>}
 
       {showDonations ? (
         <div className="bg-ink text-parchment">
-          <DonationsPage partnerImage={images.partnerImage} settings={cms.donationSettings} language={language} />
+          <DonationsPage text={site} partnerImage={images.partnerImage} settings={cms.donationSettings} language={language} />
         </div>
       ) : showAllArticles || activePage === 'articles' ? (
         <TopicArticles
           bannerImage={images.articlesBannerImage}
+          text={site}
           topics={cms.articleTopics}
           articles={articles.articles}
           language={language}
@@ -2045,6 +1984,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
       ) : activePage === 'contact' ? (
         <ContactUsView
           bannerImage={images.contactBannerImage}
+          text={site}
           contact={cms.contactInfo}
           language={language}
           onBackHome={() => navigateTo('#top')}
@@ -2052,6 +1992,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
       ) : activePage === 'new-heavens' ? (
         <OpenHeavensView
           config={cms.openHeavens}
+          text={site}
           language={language}
           onBackHome={() => navigateTo('#top')}
         />
@@ -2060,6 +2001,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
       ) : activePage === 'events' ? (
         <EventsView
           events={cms.events}
+          text={site}
           language={language}
           onBackHome={() => navigateTo('#top')}
         />
@@ -2071,7 +2013,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
       <section className="academy-overview">
         <div className="academy-container academy-overview-inner">
           <div className="academy-about-copy"><h2>{text.about}</h2><p>{text.aboutBody}</p><a href="#about" className="academy-text-button">{text.more}<ArrowIcon /></a></div>
-          <div className="academy-program-overview"><div className="academy-section-heading"><h2>{cms.studyProgramHeading[language]}</h2><a href="#courses" className="academy-text-button">{text.courses}<ArrowIcon /></a></div><div className="academy-study-grid">{cms.studyProgramCards.map(track=><a href="#program" key={track.id} className="academy-study-card"><img src={track.image} alt="" loading="lazy" onError={event=>{if(!event.currentTarget.src.endsWith('/images/about-bible.jpg'))event.currentTarget.src='/images/about-bible.jpg'}}/><span>{track.title[language]||track.title.en}<ArrowIcon /></span></a>)}</div></div>
+          <div className="academy-program-overview"><div className="academy-section-heading"><h2>{cms.studyProgramHeading[language]}</h2><a href="#courses" className="academy-text-button">{text.courses}<ArrowIcon /></a></div><div className="academy-study-grid">{cms.studyProgramCards.map(track=><a href="#program" key={track.id} className="academy-study-card"><img src={track.image} alt="" loading="lazy" onError={event=>{if(!event.currentTarget.src.endsWith('/images/about-bible.jpg'))event.currentTarget.src='/images/about-bible.jpg'}}/><span>{track.title[language]||track.title.en}<ArrowIcon /></span>{(track.description?.[language]||track.description?.en)&&<small>{track.description[language]||track.description.en}</small>}</a>)}</div></div>
         </div>
       </section>
       <section className="academy-resource-section"><div className="academy-container"><h2>{text.resources}</h2><div className="academy-resource-grid">{[{href:'#events',image:images.eventsImage},{href:'#new-heavens',image:images.openHeavensImage},{href:'#daily-devotional',image:images.devotionalImage},{href:'#articles',image:images.articlesImage}].filter(item=>visible(item.href)).map(item=><a className="academy-resource" href={item.href} key={item.href}><img src={item.image} alt="" loading="lazy"/><span>{pageNav.find(navItem=>navItem.href===item.href)?.label}<ArrowIcon /></span></a>)}</div></div></section>
@@ -2421,7 +2363,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
               ]).map((row, index) => {
                 const Icon = ([IconMonitor, IconGroup, IconGlobe][index] ?? IconMonitor) as (props: IconProps) => ReactNode
                 return (
-                  <div key={row.t} className="flex items-start gap-4">
+                  <div key={index} className="flex items-start gap-4">
                     <div className="flex h-11 w-11 flex-none items-center justify-center rounded-lg border border-gold/25 bg-gold/10 text-gold">
                       <Icon className="h-5 w-5" />
                     </div>

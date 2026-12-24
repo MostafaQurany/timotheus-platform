@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { getArticleTopicCopy } from '@/types/cms'
 import type { ArticleTopic, Language } from '@/types/cms'
+import type { SiteText } from '@/site-defaults'
 
 export type ArticleSummary = {
   id?: string
@@ -19,6 +20,7 @@ export type ArticleSummary = {
 
 export default function TopicArticles({
   bannerImage,
+  text,
   topics,
   articles,
   language,
@@ -27,6 +29,7 @@ export default function TopicArticles({
   onBackHome,
 }: {
   bannerImage: string
+  text: SiteText
   topics: readonly ArticleTopic[]
   articles: readonly ArticleSummary[]
   language: Language
@@ -51,7 +54,7 @@ export default function TopicArticles({
           <div className={`relative min-h-[14rem] md:static ${isAr ? 'md:order-2' : 'md:order-1'}`}>
             <img
               src={bannerImage}
-              alt={isAr ? 'المقالات' : 'Articles'}
+              alt={text.articlesTitle}
               className="absolute bottom-0 left-0 top-0 h-full w-full object-cover object-[28%_center] md:w-[64%]"
             />
             <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-[#08244b]/35 md:hidden" />
@@ -101,15 +104,15 @@ export default function TopicArticles({
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
                   <path strokeLinecap="round" strokeLinejoin="round" d="m3 10.5 9-7.5 9 7.5M5 9.5V20h5v-6h4v6h5V9.5" />
                 </svg>
-                <span>{isAr ? 'الرئيسية' : 'Home'}</span>
+                <span>{isAr ? 'الرئيسية' : language === 'de' ? 'Startseite' : 'Home'}</span>
               </button>
               <span className="text-white/60">{isAr ? '‹' : '›'}</span>
-              <span className="text-white">{isAr ? 'المقالات' : 'Articles'}</span>
+              <span className="text-white">{text.articlesTitle}</span>
             </div>
 
             {/* Huge Title */}
             <h1 className="font-display text-4xl font-black tracking-tight text-white drop-shadow sm:text-5xl lg:text-[3.5rem]">
-              {isAr ? 'المقالات' : language === 'de' ? 'Artikel' : 'Articles'}
+              {text.articlesTitle}
             </h1>
 
             {/* Curved Golden Brush-Stroke Underline */}
@@ -129,9 +132,7 @@ export default function TopicArticles({
             </svg>
 
             <p className="mt-3 max-w-md text-sm font-medium leading-relaxed text-white/90 sm:text-base">
-              {isAr
-                ? 'تصفح مجموعة من المقالات المرتبة حسب المواضيع الرئيسية، وانقر على أي موضوع لعرض المقالات المتعلقة به.'
-                : 'Browse articles organized by main topics. Click any topic to view its related articles.'}
+              {text.articlesIntro}
             </p>
           </div>
         </div>
@@ -166,12 +167,10 @@ export default function TopicArticles({
           </div>
 
           <h2 className="mt-2 font-display text-3xl font-extrabold text-ink sm:text-[2.3rem]">
-            {isAr ? 'مواضيع المقالات' : language === 'de' ? 'Artikelthemen' : 'Article Topics'}
+            {text.topicsHeading}
           </h2>
           <p className="mx-auto mt-2.5 max-w-2xl text-sm font-medium leading-relaxed text-[#2c3d55] sm:text-base">
-            {isAr
-              ? 'تغطي المقالات مجموعة من الموضوعات الأساسية في الإيمان المسيحي والكتاب المقدس، اختر أحد المواضيع أدناه لعرض المقالات المرتبطة به.'
-              : 'Explore foundational Christian faith and Biblical topics. Select any topic below to view related articles.'}
+            {text.topicsIntro}
           </p>
         </div>
 
@@ -261,16 +260,16 @@ export default function TopicArticles({
                             <path d="M8 9h8M8 13h8M8 17h5" />
                           </svg>
                         </span>
-                        {isAr ? 'مقالات هذا الموضوع' : 'Articles in this topic'}
+                        {text.topicArticles}
                       </span>
                       <span className="text-xs font-semibold text-ink/50">
-                        {topicArticles.length} {isAr ? 'مقالات' : 'articles'}
+                        {topicArticles.length} {isAr ? 'مقالات' : language === 'de' ? 'Artikel' : 'articles'}
                       </span>
                     </div>
 
                     {visibleArticles.length === 0 ? (
                       <p className="rounded-xl bg-white p-6 text-center text-sm font-medium text-ink/60">
-                        {isAr ? 'سيتم إضافة مقالات في هذا الموضوع قريباً.' : 'Articles coming soon.'}
+                        {text.topicEmpty}
                       </p>
                     ) : (
                       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -306,8 +305,8 @@ export default function TopicArticles({
                                 type="button"
                                 onClick={() => onShareArticle(article.originalIndex)}
                                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gold/50 text-ink transition-colors hover:bg-gold"
-                                aria-label={isAr ? `مشاركة ${article.title}` : `Share ${article.title}`}
-                                title={isAr ? 'مشاركة المقال' : 'Share article'}
+                                aria-label={isAr ? `مشاركة ${article.title}` : language === 'de' ? `${article.title} teilen` : `Share ${article.title}`}
+                                title={isAr ? 'مشاركة المقال' : language === 'de' ? 'Artikel teilen' : 'Share article'}
                               >
                                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.8">
                                   <path
@@ -331,13 +330,7 @@ export default function TopicArticles({
                         className="btn-gold inline-flex items-center gap-2 rounded-full px-8 py-2.5 text-sm font-extrabold transition-transform hover:scale-[1.03]"
                       >
                         <span>
-                          {isAr
-                            ? showAll
-                              ? 'عرض أقل'
-                              : 'عرض جميع المقالات في هذا الموضوع'
-                            : showAll
-                              ? 'Show less'
-                              : 'Show all articles in this topic'}
+                          {showAll ? text.topicShowLess : text.topicShowAll}
                         </span>
                         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6">
                           <path

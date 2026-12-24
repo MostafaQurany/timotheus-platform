@@ -45,10 +45,23 @@ assert.equal((await call(`${api}/lessons/${lessonId}`,{token:student})).data.tra
 await call(`${api}/admin/academy/students/${studentProfile.id}/status`,{method:'PATCH',token:admin,body:{status:'deactivated'}});await call(`${api}/lessons/${lessonId}`,{token:student,expected:403});
 await call(`${api}/admin/academy/students/${studentProfile.id}/status`,{method:'PATCH',token:admin,body:{status:'active'}});
 try {await call(`${api}/admin/academy/courses/programs/${program.id}/visibility`,{method:'PATCH',token:admin,body:{visibleOnWebsite:false,visibleOnMobile:true}});await call(`${api}/courses/${created.id}?channel=website`,{expected:404});await call(`${api}/courses/${created.id}?channel=mobile`);}finally{await call(`${api}/admin/academy/courses/programs/${program.id}/visibility`,{method:'PATCH',token:admin,body:{visibleOnWebsite:program.visibleOnWebsite,visibleOnMobile:program.visibleOnMobile}})}
-const event=(await call(`${api}/admin/events`,{method:'POST',token:admin,body:{title:{en:`Synthetic event ${id}`,ar:'فعالية تجريبية',de:'Testveranstaltung'},shortDescription:{en:'Test',ar:'اختبار',de:'Test'},description:{en:'Test',ar:'اختبار',de:'Test'},coverImage:'https://example.invalid/cover.jpg',startAt:'2027-01-01T10:00:00Z',endAt:'2027-01-01T12:00:00Z',visibleOnWebsite:true,visibleOnMobile:false},expected:201})).data;
-await call(`${api}/admin/events/${event.id}/publish`,{method:'PATCH',token:admin,body:{},expected:[200,201]});
-assert.ok((await call(`${api}/academy/website/shared-content?channel=website`)).data.events.some(e=>e.id===event.id));
-assert.ok(!(await call(`${api}/academy/website/shared-content?channel=mobile`)).data.events.some(e=>e.id===event.id));
+const words=(en)=>({en,ar:'فعالية تجريبية',de:'Testveranstaltung'});const siteEvents=`${api}/admin/academy/website/events`;
+const eventInput={title:words(`Synthetic event ${id}`),description:words('Test'),location:words('Test'),dateText:{en:'',ar:'',de:''},startAt:'2027-01-01T10:00:00Z',endAt:'2027-01-01T12:00:00Z',image:null,videoUrl:null,link:null};
+await call(siteEvents,{expected:401});await call(siteEvents,{method:'POST',token:student,body:eventInput,expected:403});
+await call(siteEvents,{method:'POST',token:admin,body:{...eventInput,link:'javascript:alert(1)'},expected:400});
+await call(siteEvents,{method:'POST',token:admin,body:{...eventInput,endAt:'2026-01-01T12:00:00Z'},expected:400});
+const event=(await call(siteEvents,{method:'POST',token:admin,body:eventInput,expected:201})).data;
+const eventsOf=async channel=>(await call(`${api}/academy/website/shared-content?channel=${channel}`)).data.events;
+assert.ok(!(await eventsOf('website')).some(e=>e.id===event.id),'a draft is not public');
+await call(`${siteEvents}/${event.id}/publish`,{method:'POST',token:admin,body:{},expected:201});
+assert.ok((await eventsOf('website')).some(e=>e.id===event.id));assert.ok(!(await eventsOf('mobile')).some(e=>e.id===event.id),'the app does not show website events');
+assert.ok((await call(`${api}/academy/website/content`)).data.events.some(e=>e.id===event.id&&e.date==='2027-01-01'&&e.translations.de.title==='Testveranstaltung'));
+await call(`${siteEvents}/${event.id}`,{method:'PUT',token:admin,body:{...eventInput,dateText:words('Soon')}});assert.equal((await eventsOf('website')).find(e=>e.id===event.id).date,'Soon');
+await call(`${siteEvents}/${event.id}/unpublish`,{method:'POST',token:admin,body:{},expected:201});assert.ok(!(await eventsOf('website')).some(e=>e.id===event.id));
+await call(`${siteEvents}/${event.id}`,{method:'DELETE',token:admin});await call(`${siteEvents}/${event.id}`,{method:'DELETE',token:admin,expected:404});
+const appEvent=(await call(`${api}/admin/events`,{method:'POST',token:admin,body:{title:words(`Synthetic app event ${id}`),shortDescription:words('Test'),description:words('Test'),coverImage:'https://example.invalid/cover.jpg',startAt:'2027-01-01T10:00:00Z',endAt:'2027-01-01T12:00:00Z',visibleOnWebsite:true,visibleOnMobile:true},expected:201})).data;
+await call(`${api}/admin/events/${appEvent.id}/publish`,{method:'PATCH',token:admin,body:{},expected:[200,201]});
+assert.ok((await eventsOf('mobile')).some(e=>e.id===appEvent.id));assert.ok(!(await eventsOf('website')).some(e=>e.id===appEvent.id),'the website does not show app events');
 const image=new FormData();image.set('file',new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aG0QAAAAASUVORK5CYII=','base64')],{type:'image/png'}),'synthetic.png');
 const uploaded=await fetch(new URL(`${api}/admin/academy/website/media`,origin),{method:'POST',headers:{Authorization:`Bearer ${admin}`},body:image});assert.equal(uploaded.status,201);const mediaUrl=(await uploaded.json()).data.mediaUrl;const mediaResponse=await fetch(mediaUrl);assert.equal(mediaResponse.status,200);assert.match(mediaResponse.headers.get('content-type'),/image\/png/);checks+=2;
 const courseAdmin=`${api}/admin/academy/courses/${created.id}`;

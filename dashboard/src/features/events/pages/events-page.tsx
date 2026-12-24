@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowDown,
@@ -37,8 +36,9 @@ import type {
   EventStatus,
 } from '../types'
 import { useLocale } from '../../../i18n/use-locale'
-import type { Area } from '../../../app/areas'
 import { eventMessages } from '../../../i18n/messages'
+import { toLocalDateTime } from '../local-date-time'
+import { FormModal, LocalizedFields } from './event-form-parts'
 import { EventImage } from './event-image'
 
 const languageCodes: EventLanguage[] = ['en', 'ar', 'de']
@@ -58,8 +58,6 @@ type EventForm = {
   endAt: string
   location: EventLocalizedContent
   registrationUrl: string
-  visibleOnWebsite: boolean
-  visibleOnMobile: boolean
   additionalInfo: EventLocalizedContent
 }
 
@@ -77,7 +75,7 @@ function emptyLocalized(): EventLocalizedContent {
   return { en: '', ar: '', de: '' }
 }
 
-function emptyEventForm(area: Area): EventForm {
+function emptyEventForm(): EventForm {
   return {
     title: emptyLocalized(),
     shortDescription: emptyLocalized(),
@@ -88,23 +86,13 @@ function emptyEventForm(area: Area): EventForm {
     endAt: '',
     location: emptyLocalized(),
     registrationUrl: '',
-    visibleOnWebsite: area === 'website',
-    visibleOnMobile: area === 'app',
     additionalInfo: emptyLocalized(),
   }
 }
 
-function toLocalDateTime(value: string) {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const offset = date.getTimezoneOffset() * 60_000
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16)
-}
-
 function toEventForm(event: Event): EventForm {
   return {
-    ...emptyEventForm('website'),
+    ...emptyEventForm(),
     title: { ...emptyLocalized(), ...event.title },
     shortDescription: { ...emptyLocalized(), ...event.shortDescription },
     description: { ...emptyLocalized(), ...event.description },
@@ -114,7 +102,6 @@ function toEventForm(event: Event): EventForm {
     endAt: toLocalDateTime(event.endAt),
     location: { ...emptyLocalized(), ...(event.location ?? {}) },
     registrationUrl: event.registrationUrl ?? '',
-    visibleOnWebsite:event.visibleOnWebsite??true,visibleOnMobile:event.visibleOnMobile??true,
     additionalInfo: { ...emptyLocalized(), ...(event.additionalInfo ?? {}) },
   }
 }
@@ -151,105 +138,9 @@ function statusMessage(
   return labels[status]
 }
 
-function FormModal({
-  title,
-  onClose,
-  closeDisabled = false,
-  children,
-}: {
-  title: string
-  onClose: () => void
-  closeDisabled?: boolean
-  children: ReactNode
-}) {
-  const { locale } = useLocale()
-  const labels = eventMessages[locale]
-  return (
-    <div className="events-modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (!closeDisabled && event.target === event.currentTarget) onClose()
-    }}>
-      <section
-        aria-labelledby="events-editor-title"
-        aria-modal="true"
-        className="events-editor"
-        role="dialog"
-      >
-        <header className="events-editor-header">
-          <h2 id="events-editor-title">{title}</h2>
-          <button
-            aria-label={labels.close}
-            className="icon-button"
-            disabled={closeDisabled}
-            onClick={onClose}
-            type="button"
-          >
-            <X aria-hidden="true" size={18} />
-          </button>
-        </header>
-        {children}
-      </section>
-    </div>
-  )
-}
-
-function LocalizedFields({
-  label,
-  value,
-  onChange,
-  readOnly = false,
-  required = false,
-  multiline = false,
-}: {
-  label: string
-  value: EventLocalizedContent
-  onChange: (language: EventLanguage, text: string) => void
-  readOnly?: boolean
-  required?: boolean
-  multiline?: boolean
-}) {
-  const { locale } = useLocale()
-  const labels = eventMessages[locale]
-  const languageLabel = (language: EventLanguage) =>
-    labels[
-      language === 'en'
-        ? 'languageEn'
-        : language === 'ar'
-          ? 'languageAr'
-          : 'languageDe'
-    ]
-
-  return (
-    <fieldset className="events-localized-fields">
-      <legend>{label}</legend>
-      {languageCodes.map((language) => (
-        <label className="events-field" key={language}>
-          <span>{languageLabel(language)}</span>
-          {multiline ? (
-            <textarea
-              dir={language === 'ar' ? 'rtl' : 'ltr'}
-              readOnly={readOnly}
-              required={required}
-              rows={3}
-              value={value[language]}
-              onChange={(event) => onChange(language, event.currentTarget.value)}
-            />
-          ) : (
-            <input
-              dir={language === 'ar' ? 'rtl' : 'ltr'}
-              readOnly={readOnly}
-              required={required}
-              value={value[language]}
-              onChange={(event) => onChange(language, event.currentTarget.value)}
-            />
-          )}
-        </label>
-      ))}
-    </fieldset>
-  )
-}
-
-export function EventsPage({ area }: { area: Area }) {
-  const channel = area === 'app' ? 'mobile' : 'website'
+export function EventsPage() {
+  // The website keeps its own events; this page edits the ones of the app.
+  const channel = 'mobile'
   const { locale, messages } = useLocale()
   const labels = eventMessages[locale]
   const queryClient = useQueryClient()
@@ -260,7 +151,7 @@ export function EventsPage({ area }: { area: Area }) {
   const [page, setPage] = useState(1)
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [coverageDetailsLoadingId, setCoverageDetailsLoadingId] = useState<string | null>(null)
-  const [eventForm, setEventForm] = useState<EventForm>(() => emptyEventForm(area))
+  const [eventForm, setEventForm] = useState<EventForm>(emptyEventForm)
   const [coverageForm, setCoverageForm] = useState<CoverageForm>({
     eventId: '',
     title: emptyLocalized(),
@@ -294,7 +185,7 @@ export function EventsPage({ area }: { area: Area }) {
   const eventOptionsQuery = useQuery({
     queryKey: ['events', 'options'],
     queryFn: () =>
-      eventsApi.list({ page: 1, limit: 100, type: 'all', lang: locale }),
+      eventsApi.list({ page: 1, limit: 100, type: 'all', lang: locale, channel }),
   })
 
   const eventMetricQueries = useQueries({
@@ -318,14 +209,6 @@ export function EventsPage({ area }: { area: Area }) {
   const coverageData = coveragesQuery.data?.data ?? []
   const eventPagination = eventsQuery.data?.meta
   const coveragePagination = coveragesQuery.data?.meta
-
-  // The same event can be in the app and on the website: a delete or unpublish then changes both.
-  const isShared = (event: Event) => event.visibleOnWebsite !== false && event.visibleOnMobile !== false
-  const other = area === 'app'
-    ? { ar: 'الموقع', en: 'the website', de: 'auf der Website' }[locale]
-    : { ar: 'التطبيق', en: 'the app', de: 'in der App' }[locale]
-  const sharedNote = { ar: `ظاهر كمان في ${other}`, en: `Also shown on ${other}`, de: `Auch ${other} sichtbar` }[locale]
-  const sharedWarning = { ar: `الحدث ده ظاهر كمان في ${other}، وهيختفي من الاتنين. لو عايز تشيله من هنا بس، افتح التعديل وشيل علامة الصح.`, en: `This event is also shown on ${other} and will disappear from both. To remove it only here, edit it and clear its checkbox.`, de: `Diese Veranstaltung ist auch ${other} sichtbar und verschwindet an beiden Stellen. Um sie nur hier zu entfernen, bearbeiten Sie sie und entfernen Sie das Häkchen.` }[locale]
 
   const invalidateModule = async () => {
     await Promise.all([
@@ -455,7 +338,7 @@ export function EventsPage({ area }: { area: Area }) {
     localizedValue(coverage.title, locale)
 
   const openNewEvent = () => {
-    setEventForm(emptyEventForm(area))
+    setEventForm(emptyEventForm())
     setEditor({ kind: 'event', mode: 'edit', event: null })
   }
   const openEvent = (event: Event, mode: 'view' | 'edit') => {
@@ -518,7 +401,8 @@ export function EventsPage({ area }: { area: Area }) {
       ? eventForm.location
       : null,
     registrationUrl: eventForm.registrationUrl.trim() || null,
-    visibleOnWebsite:eventForm.visibleOnWebsite,visibleOnMobile:eventForm.visibleOnMobile,
+    visibleOnWebsite: false,
+    visibleOnMobile: true,
     additionalInfo: languageCodes.some((language) => eventForm.additionalInfo[language].trim())
       ? eventForm.additionalInfo
       : null,
@@ -627,7 +511,7 @@ export function EventsPage({ area }: { area: Area }) {
         </Button>
       </div>
 
-      {area === 'app' && <div aria-label={labels.events} className="events-tabs" role="tablist">
+      <div aria-label={labels.events} className="events-tabs" role="tablist">
         <button
           aria-selected={section === 'events'}
           className={section === 'events' ? 'is-selected' : ''}
@@ -646,7 +530,7 @@ export function EventsPage({ area }: { area: Area }) {
         >
           <ImagePlus aria-hidden="true" size={17} /> {labels.coverageTab}
         </button>
-      </div>}
+      </div>
 
       {section === 'events' ? (
         <>
@@ -708,7 +592,7 @@ export function EventsPage({ area }: { area: Area }) {
                   <tbody>{eventData.map((event) => (
                     <tr key={event.id}>
                       <td><EventImage className="event-cover-thumb" src={event.coverImage} /></td>
-                      <td className="events-title-cell">{currentTitle(event)}{isShared(event) && <small className="events-shared">{sharedNote}</small>}</td>
+                      <td className="events-title-cell">{currentTitle(event)}</td>
                       <td>{event.category || '—'}</td>
                       <td>{event.startAt ? new Date(event.startAt).toLocaleString(locale) : '—'}</td>
                       <td>{event.endAt ? new Date(event.endAt).toLocaleString(locale) : '—'}</td>
@@ -717,12 +601,12 @@ export function EventsPage({ area }: { area: Area }) {
                         <button aria-label={`${labels.view}: ${currentTitle(event)}`} className="icon-button" onClick={() => openEvent(event, 'view')} title={labels.view} type="button"><Eye size={16} /></button>
                         <button aria-label={`${labels.edit}: ${currentTitle(event)}`} className="icon-button" onClick={() => openEvent(event, 'edit')} title={labels.edit} type="button"><Pencil size={16} /></button>
                         {event.status === 'published' ? (
-                          <button aria-label={labels.unpublish} className="icon-button" onClick={() => { if (!isShared(event) || window.confirm(sharedWarning)) statusMutation.mutate({ kind: 'event', id: event.id, action: 'unpublish' }) }} title={labels.unpublish} type="button"><X size={16} /></button>
+                          <button aria-label={labels.unpublish} className="icon-button" onClick={() => statusMutation.mutate({ kind: 'event', id: event.id, action: 'unpublish' })} title={labels.unpublish} type="button"><X size={16} /></button>
                         ) : event.status === 'draft' ? (
                           <button aria-label={labels.publish} className="icon-button" onClick={() => statusMutation.mutate({ kind: 'event', id: event.id, action: 'publish' })} title={labels.publish} type="button"><Upload size={16} /></button>
                         ) : null}
                         <button aria-label={`${labels.delete}: ${currentTitle(event)}`} className="icon-button events-delete-button" onClick={() => {
-                          if (window.confirm(isShared(event) ? `${sharedWarning}\n\n${labels.deleteConfirm}` : labels.deleteConfirm)) deleteMutation.mutate({ kind: 'event', id: event.id })
+                          if (window.confirm(labels.deleteConfirm)) deleteMutation.mutate({ kind: 'event', id: event.id })
                         }} title={labels.delete} type="button"><Trash2 size={16} /></button>
                       </div></td>
                     </tr>
@@ -817,7 +701,6 @@ export function EventsPage({ area }: { area: Area }) {
                 const category = event.currentTarget.value
                 setEventForm((current) => ({ ...current, category }))
               }} /></label>
-              <div className="filter-bar"><label className="academy-checkbox"><input type="checkbox" checked={eventForm.visibleOnWebsite} disabled={editor.mode==='view'} onChange={event=>setEventForm(current=>({...current,visibleOnWebsite:event.target.checked}))}/>{locale==='ar'?'الموقع':locale==='de'?'Website':'Website'}</label><label className="academy-checkbox"><input type="checkbox" checked={eventForm.visibleOnMobile} disabled={editor.mode==='view'} onChange={event=>setEventForm(current=>({...current,visibleOnMobile:event.target.checked}))}/>{locale==='ar'?'التطبيق':locale==='de'?'App':'Mobile app'}</label></div>
               <label className="events-field"><span>{labels.registrationUrl}</span><input dir="ltr" readOnly={editor.mode === 'view'} type="url" value={eventForm.registrationUrl} onChange={(event) => {
                 const registrationUrl = event.currentTarget.value
                 setEventForm((current) => ({ ...current, registrationUrl }))

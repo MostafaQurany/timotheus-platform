@@ -140,5 +140,6 @@ export type ProgramItem = {
 export type StudyProgramCard = {
   id: string
   title: Record<Language, string>
+  description?: Record<Language, string>
   image: string
 }

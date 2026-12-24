@@ -2223,3 +2223,10 @@ fieldset.card { display: grid; gap: 14px; min-inline-size: 0; }
 .page-stack > .card { padding: 20px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); min-inline-size: 0; }
 .academy-review-fields > .form-field { align-content: start; }
 @media (max-width: 640px) { .page-stack > .card { padding: 15px; } }
+
+/* Website sections: headings between groups, and the page with every picture. */
+.site-heading { margin: 12px 0 0; padding-block-start: 18px; border-block-start: 1px solid var(--color-border); color: var(--color-navy); font-size: 16px; }
+.site-fields > .site-heading:first-child, section > .site-heading { margin: 0; }
+.site-hint { margin: 0; color: var(--color-muted); font-size: 13px; line-height: 1.7; }
+.site-pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.site-pictures .site-media { grid-template-columns: minmax(0, 1fr); align-content: start; }

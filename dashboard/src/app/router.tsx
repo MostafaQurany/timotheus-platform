@@ -87,7 +87,7 @@ export const router = createBrowserRouter([
             HydrateFallback: RouteHydrateFallback,
             lazy: async () => {
               const { EventsPage } = await import('../features/events/pages/events-page')
-              return { element: <EventsPage area="app" /> }
+              return { element: <EventsPage /> }
             },
           },
           {
@@ -145,6 +145,14 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: 'content/:partId',
+            HydrateFallback: RouteHydrateFallback,
+            lazy: async () => {
+              const { WebsiteManager } = await import('../features/academy/pages/website-manager')
+              return { element: <WebsiteManager view="content" /> }
+            },
+          },
+          {
             path: 'inbox',
             HydrateFallback: RouteHydrateFallback,
             lazy: async () => {
@@ -156,8 +164,8 @@ export const router = createBrowserRouter([
             path: 'events',
             HydrateFallback: RouteHydrateFallback,
             lazy: async () => {
-              const { EventsPage } = await import('../features/events/pages/events-page')
-              return { element: <EventsPage area="website" /> }
+              const { WebsiteEventsPage } = await import('../features/academy/pages/website-events')
+              return { element: <WebsiteEventsPage /> }
             },
           },
           {
