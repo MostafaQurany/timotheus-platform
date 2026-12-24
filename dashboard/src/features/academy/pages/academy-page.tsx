@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw, Search } from 'lucide-react'
 import { toast } from 'sonner'
+import { getApiErrorDetail } from '../../../i18n/api-errors'
 
 import {
   EmptyState,
@@ -37,7 +38,7 @@ export function AcademyPage({ area }: { area: Area }) {
 
   const approve = useMutation({
     mutationFn: (id: string) => academyApi.approveRequest(id, reviewNotes[id]),
-    onError: () => toast.error(t('failed')),
+    onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) }),
     onSuccess: () => {
       toast.success(messages.academyApprovedSuccess)
       void queryClient.invalidateQueries({ queryKey: ['academy'] })
@@ -45,7 +46,7 @@ export function AcademyPage({ area }: { area: Area }) {
   })
   const reject = useMutation({
     mutationFn: (id: string) => academyApi.rejectRequest(id, reviewNotes[id]),
-    onError: () => toast.error(t('failed')),
+    onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) }),
     onSuccess: () => {
       toast.success(messages.academyRejectedSuccess)
       void queryClient.invalidateQueries({ queryKey: ['academy'] })
@@ -53,13 +54,13 @@ export function AcademyPage({ area }: { area: Area }) {
   })
   const reopen = useMutation({
     mutationFn: (id: string) => academyApi.reopenRequest(id, reviewNotes[id]),
-    onError: () => toast.error(t('failed')),
+    onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['academy'] }),
   })
   const studentStatus = useMutation({
     mutationFn: ({ id, status }: { id: string; status: 'active' | 'deactivated' }) =>
       academyApi.changeStudentStatus(id, status),
-    onError: () => toast.error(t('failed')),
+    onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['academy'] }),
   })
   return (
@@ -105,7 +106,7 @@ export function AcademyPage({ area }: { area: Area }) {
           {requests.isLoading ? (
             <LoadingState label={messages.loading} />
           ) : requests.isError ? (
-            <ErrorState messages={messages} onRetry={() => void requests.refetch()} />
+            <ErrorState messages={messages} error={requests.error} onRetry={() => void requests.refetch()} />
           ) : (requests.data?.items.length ?? 0) === 0 ? (
             <EmptyState title={messages.academyNoAdmissionRequests} description="" />
           ) : (
@@ -171,7 +172,7 @@ export function AcademyPage({ area }: { area: Area }) {
           {students.isLoading ? (
             <LoadingState label={messages.loading} />
           ) : students.isError ? (
-            <ErrorState messages={messages} onRetry={() => void students.refetch()} />
+            <ErrorState messages={messages} error={students.error} onRetry={() => void students.refetch()} />
           ) : (students.data?.length ?? 0) === 0 ? (
             <EmptyState title={messages.academyNoStudents} description="" />
           ) : (

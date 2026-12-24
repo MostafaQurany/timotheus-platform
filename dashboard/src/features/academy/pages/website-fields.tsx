@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { ImageOff, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { getApiErrorDetail } from '../../../i18n/api-errors'
 import { Button } from '../../../components/ui/button'
 import { apiClient } from '../../../lib/axios'
 import { useAcademyCopy } from '../academy-copy'
@@ -28,7 +29,7 @@ function MediaField({ name, value, video, onChange }: { name: string; value: str
       return (await apiClient.post<{ data: { mediaUrl: string } }>('/admin/academy/website/media', form, { timeout: 600_000 })).data.data.mediaUrl
     },
     onSuccess: url => { onChange(url); toast.success(t('mediaReady')) },
-    onError: () => toast.error(t(video ? 'videoFailed' : 'imageFailed')),
+    onError: (error) => toast.error(t(video ? 'videoFailed' : 'imageFailed'), { description: getApiErrorDetail(error) }),
   })
   return <div className="site-media" role="group" aria-label={name}>
     <div className="site-media-frame">

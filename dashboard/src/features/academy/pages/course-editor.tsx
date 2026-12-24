@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios'
 import { ArrowDown, ArrowUp, Eye, EyeOff, ImageOff, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
+import { getApiErrorDetail } from '../../../i18n/api-errors'
 
 import { EmptyState, ErrorState, LoadingState } from '../../../components/feedback/query-states'
 import { Button } from '../../../components/ui/button'
@@ -87,7 +88,7 @@ function LessonEditor({ courseId, existing, nextOrder, onClose }: { courseId: st
       await Promise.all([client.invalidateQueries({ queryKey: ['academy', 'lessons', courseId] }), client.invalidateQueries({ queryKey: ['academy', 'courses'] })])
       toast.success(t('saved')); onClose()
     },
-    onError: (error) => { if (isTaken(error)) setErrors({ slug: 'slugTaken' }); toast.error(t(isTaken(error) ? 'slugTaken' : 'failed')) },
+    onError: (error) => { if (isTaken(error)) setErrors({ slug: 'slugTaken' }); toast.error(t('failed'), { description: getApiErrorDetail(error) }) },
   })
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -128,7 +129,7 @@ function LessonsCard({ courseId }: { courseId: string }) {
   const [deleting, setDeleting] = useState<AcademyLesson | null>(null)
   const lessons = useQuery({ queryKey: ['academy', 'lessons', courseId], queryFn: () => academyApi.listLessons(courseId) })
   const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ['academy', 'lessons', courseId] }), client.invalidateQueries({ queryKey: ['academy', 'courses'] })])
-  const change = useMutation({ mutationFn: (action: () => Promise<void>) => action(), onError: () => toast.error(t('failed')), onSettled: refresh })
+  const change = useMutation({ mutationFn: (action: () => Promise<void>) => action(), onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) }), onSettled: refresh })
   const items = lessons.data ?? []
   const titleOf = (lesson: AcademyLesson) => lesson.translations.find((item) => item.locale === locale)?.title || lesson.translations.find((item) => item.title)?.title || lesson.slug
   const move = (index: number, step: number) => {
@@ -139,7 +140,7 @@ function LessonsCard({ courseId }: { courseId: string }) {
   const nextOrder = Math.max(-1, ...items.map((lesson) => lesson.displayOrder)) + 1
   return <Card>
     <div className="course-section-head"><h3>{t('lessons')} {items.length > 0 && <small>({items.length})</small>}</h3>{openId === null && lessons.isSuccess && <Button type="button" onClick={() => setOpenId('')}><Plus aria-hidden="true" size={16} />{t('addLesson')}</Button>}</div>
-    {lessons.isLoading ? <LoadingState label={messages.loading} /> : lessons.isError ? <ErrorState messages={messages} onRetry={() => void lessons.refetch()} /> : <>
+    {lessons.isLoading ? <LoadingState label={messages.loading} /> : lessons.isError ? <ErrorState messages={messages} error={lessons.error} onRetry={() => void lessons.refetch()} /> : <>
       {items.length === 0 && openId === null && <EmptyState title={t('noLessons')} />}
       <ol className="lesson-list">{items.map((lesson, index) => <li key={lesson.id}>
         {openId === lesson.id ? <LessonEditor courseId={courseId} existing={lesson} nextOrder={nextOrder} onClose={() => setOpenId(null)} /> : <>
@@ -180,7 +181,7 @@ export function CourseEditor({ course, programs, onCreated, onClose }: { course?
   const fileInput = useRef<HTMLInputElement>(null)
   const tracks = useQuery({ queryKey: ['academy', 'tracks'], queryFn: academyApi.listTracks })
   const programTracks = tracks.data?.filter((track) => track.programId === draft.programId) ?? []
-  const upload = useMutation({ mutationFn: academyApi.uploadCover, onSuccess: (coverImage) => setDraft((current) => ({ ...current, coverImage })), onError: () => toast.error(t('imageFailed')) })
+  const upload = useMutation({ mutationFn: academyApi.uploadCover, onSuccess: (coverImage) => setDraft((current) => ({ ...current, coverImage })), onError: (error) => toast.error(t('imageFailed'), { description: getApiErrorDetail(error) }) })
   const save = useMutation({
     mutationFn: async (value: AcademyCourse) => {
       const { id, ...input } = value
@@ -194,7 +195,7 @@ export function CourseEditor({ course, programs, onCreated, onClose }: { course?
       toast.success(t(value.id ? 'saved' : 'courseCreated'))
       if (!value.id) onCreated(id)
     },
-    onError: (error) => { if (isTaken(error)) setErrors({ slug: 'slugTaken' }); toast.error(t(isTaken(error) ? 'slugTaken' : 'failed')) },
+    onError: (error) => { if (isTaken(error)) setErrors({ slug: 'slugTaken' }); toast.error(t('failed'), { description: getApiErrorDetail(error) }) },
   })
   const submit = (event: FormEvent) => {
     event.preventDefault()

@@ -17,7 +17,7 @@ import {
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
 import { useLocale } from '../../../i18n/use-locale'
-import { getApiErrorDetail } from '../../../lib/axios'
+import { getApiErrorDetail } from '../../../i18n/api-errors'
 import { formatNumber } from '../../users/formatters'
 import { lighthouseApi } from '../api/lighthouse.api'
 import type {
@@ -315,6 +315,7 @@ export function LighthousePage() {
         {linksQuery.isError && (
           <ErrorState
             messages={messages}
+            error={linksQuery.error}
             onRetry={() => void linksQuery.refetch()}
           />
         )}

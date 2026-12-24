@@ -10,7 +10,7 @@ import {
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
 import { useLocale } from '../../../i18n/use-locale'
-import { getApiErrorDetail } from '../../../lib/axios'
+import { getApiErrorDetail } from '../../../i18n/api-errors'
 import {
   homePromoApi,
   type HomePromoConfiguration,
@@ -100,14 +100,14 @@ export function HomePromoPage() {
   const saveDisabled =
     save.isPending ||
     uploadVideo.isPending ||
-    uploadThumbnail.isPending ||
-    (draft.isEnabled && !draft.videoUrl)
+    uploadThumbnail.isPending
 
   if (promo.isLoading) return <LoadingState label={messages.loading} />
   if (promo.isError || !promo.data) {
     return (
       <ErrorState
         messages={messages}
+        error={promo.error}
         onRetry={() => void promo.refetch()}
       />
     )

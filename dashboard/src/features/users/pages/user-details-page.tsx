@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router-dom'
 
 import { useAreas } from '../../../app/areas'
 import { toast } from 'sonner'
+import { getApiErrorDetail } from '../../../i18n/api-errors'
 
 import {
   ErrorState,
@@ -65,8 +66,8 @@ export function UserDetailsPage() {
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
       ])
       toast.success(messages.statusUpdated)
-    } catch {
-      toast.error(messages.statusUpdateFailed)
+    } catch (error) {
+      toast.error(messages.statusUpdateFailed, { description: getApiErrorDetail(error) })
     } finally {
       setPendingStatus(null)
     }
@@ -83,6 +84,7 @@ export function UserDetailsPage() {
       {userQuery.isError && (
         <ErrorState
           messages={messages}
+          error={userQuery.error}
           onRetry={() => void userQuery.refetch()}
         />
       )}

@@ -24,7 +24,7 @@ import {
 } from '../../../components/feedback/query-states'
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
-import { getApiErrorDetail } from '../../../lib/axios'
+import { getApiErrorDetail } from '../../../i18n/api-errors'
 import { eventCoveragesApi, eventMediaApi, eventsApi } from '../api/events.api'
 import type {
   Event,
@@ -445,7 +445,7 @@ export function EventsPage({ area }: { area: Area }) {
         setEditor({ ...editor, coverage: updated })
       }
     },
-    onError: () => toast.error(labels.mediaFailed),
+    onError: (error) => toast.error(labels.mediaFailed, { description: getApiErrorDetail(error) }),
   })
 
   const metricValues = eventMetricQueries.map((query) => query.data?.meta.total ?? 0)
@@ -476,8 +476,8 @@ export function EventsPage({ area }: { area: Area }) {
           ? { ...current, coverage: details }
           : current,
       )
-    }).catch(() => {
-      toast.error(labels.actionFailed)
+    }).catch((error: unknown) => {
+      toast.error(labels.actionFailed, { description: getApiErrorDetail(error) })
     }).finally(() => {
       setCoverageDetailsLoadingId((current) =>
         current === coverage.id ? null : current,
@@ -694,7 +694,7 @@ export function EventsPage({ area }: { area: Area }) {
               </label>
             </div>
             {eventsQuery.isPending && <LoadingState label={messages.loading} />}
-            {eventsQuery.isError && <ErrorState messages={messages} onRetry={() => void eventsQuery.refetch()} />}
+            {eventsQuery.isError && <ErrorState messages={messages} error={eventsQuery.error} onRetry={() => void eventsQuery.refetch()} />}
             {!eventsQuery.isPending && !eventsQuery.isError && eventData.length === 0 && (
               <EmptyState title={labels.noEvents} description={labels.noEventsDescription} />
             )}
@@ -762,7 +762,7 @@ export function EventsPage({ area }: { area: Area }) {
               </label>
             </div>
             {coveragesQuery.isPending && <LoadingState label={messages.loading} />}
-            {coveragesQuery.isError && <ErrorState messages={messages} onRetry={() => void coveragesQuery.refetch()} />}
+            {coveragesQuery.isError && <ErrorState messages={messages} error={coveragesQuery.error} onRetry={() => void coveragesQuery.refetch()} />}
             {!coveragesQuery.isPending && !coveragesQuery.isError && coverageData.length === 0 && (
               <EmptyState title={labels.noCoverages} description={labels.noCoveragesDescription} />
             )}

@@ -1,5 +1,6 @@
 import { AlertCircle, RefreshCw } from 'lucide-react'
 
+import { getApiErrorDetail } from '../../i18n/api-errors'
 import type { AppMessages } from '../../i18n/messages'
 import { Button } from '../ui/button'
 
@@ -14,15 +15,19 @@ export function LoadingState({ label }: { label: string }) {
 
 export function ErrorState({
   messages,
+  error,
   onRetry,
 }: {
   messages: AppMessages
+  error?: unknown
   onRetry: () => void
 }) {
+  const detail = getApiErrorDetail(error)
   return (
     <div className="query-error" role="alert">
       <AlertCircle aria-hidden="true" size={20} />
-      <p>{messages.loadingFailed}</p>
+      <strong>{messages.loadingFailed}</strong>
+      {detail && <p>{detail}</p>}
       <Button type="button" variant="secondary" onClick={onRetry}>
         <RefreshCw aria-hidden="true" size={15} />
         {messages.retry}

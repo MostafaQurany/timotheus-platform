@@ -5,6 +5,12 @@ import { Toaster } from 'sonner'
 import { queryClient } from './query-client'
 import { AdminAuthProvider } from '../features/authentication/auth-provider'
 import { LocaleProvider } from '../i18n/locale-provider'
+import { useLocale } from '../i18n/use-locale'
+
+function AppToaster() {
+  const { direction } = useLocale()
+  return <Toaster position="top-center" richColors closeButton dir={direction} toastOptions={{ duration: 7000 }} />
+}
 
 export function AppProviders({ children }: PropsWithChildren) {
   return (
@@ -12,7 +18,7 @@ export function AppProviders({ children }: PropsWithChildren) {
       <LocaleProvider>
         <AdminAuthProvider>
           {children}
-          <Toaster position="top-center" richColors />
+          <AppToaster />
         </AdminAuthProvider>
       </LocaleProvider>
     </QueryClientProvider>

@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { ErrorState, LoadingState } from '../../../components/feedback/query-states'
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
 import { useLocale } from '../../../i18n/use-locale'
-import { getApiErrorDetail } from '../../../lib/axios'
+import { getApiErrorDetail } from '../../../i18n/api-errors'
 import { openHeavensApi } from '../api/open-heavens.api'
 import type {
   LocalizedText,
@@ -47,7 +48,7 @@ const copy = {
     timezone: 'المنطقة الزمنية', location: 'الموقع', meetingLink: 'رابط Zoom أو التسجيل', meetingLinkHelp: 'اختياري. أضف رابط Zoom أو الاجتماع أو التسجيل ليتمكن الحضور من الانضمام.', meetingLinkPlaceholder: 'https://zoom.us/... أو https://example.org/register', joiningLink: 'رابط الانضمام',
     joiningInstructions: 'تعليمات الانضمام', additional: 'معلومات إضافية', instructions: 'تعليمات إضافية',
     date: 'تاريخ اللقاء', startTime: 'وقت البدء', endTime: 'وقت الانتهاء', order: 'ترتيب العرض',
-    imageUrl: 'رابط صورة المجموعة', status: 'الحالة', noRecords: 'لا توجد سجلات.', saved: 'تم الحفظ', saveFailed: 'لم يتم الحفظ', actionFailed: 'لم يتم تنفيذ الإجراء',
+    imageUrl: 'رابط صورة المجموعة', status: 'الحالة', noRecords: 'لا توجد سجلات.', saved: 'تم الحفظ', saveFailed: 'ماتحفظش', actionFailed: 'الإجراء ماتنفّذش',
   },
   de: {
     title: 'Offener Himmel', subtitle: 'Gebetspläne, Gebetsgruppen und Gebetsversammlungen verwalten.',
@@ -77,7 +78,7 @@ function localized(value: LocalizedText | null | undefined, locale: 'en' | 'ar' 
 }
 
 export function OpenHeavensPage() {
-  const { locale, direction } = useLocale()
+  const { locale, direction, messages } = useLocale()
   const t = copy[locale]
   const queryClient = useQueryClient()
   const [tab, setTab] = useState<Tab>('overview')
@@ -86,6 +87,7 @@ export function OpenHeavensPage() {
   const schedules = useQuery({ queryKey: ['open-heavens', 'schedules'], queryFn: openHeavensApi.schedules })
   const groups = useQuery({ queryKey: ['open-heavens', 'groups'], queryFn: openHeavensApi.groups })
   const meetings = useQuery({ queryKey: ['open-heavens', 'meetings'], queryFn: openHeavensApi.meetings })
+  const current = { overview, schedules, groups, meetings }[tab]
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['open-heavens'] })
 
   const onSaved = () => { toast.success(t.saved); setEditor(null); void refresh() }
@@ -122,6 +124,9 @@ export function OpenHeavensPage() {
         ))}
       </nav>
 
+      {current.isLoading && <LoadingState label={messages.loading} />}
+      {current.isError && <Card><ErrorState messages={messages} error={current.error} onRetry={() => void current.refetch()} /></Card>}
+
       {tab === 'overview' && overview.data && (
         <div className="oh-metrics">
           {[
@@ -136,7 +141,7 @@ export function OpenHeavensPage() {
         </div>
       )}
 
-      {tab === 'schedules' && (
+      {tab === 'schedules' && !schedules.isError && (
         <Card className="oh-panel">
           <div className="oh-panel-header"><h2>{t.schedules}</h2><Button onClick={() => setEditor({ kind: 'schedule', item: null })}><Plus size={16}/>{t.create}</Button></div>
           <div className="oh-table-wrap"><table className="oh-table"><thead><tr><th>{t.titleLabel}</th><th>{t.prayerDay}</th><th>{t.prayerTime}</th><th>{t.location}</th><th>{t.status}</th><th></th></tr></thead>
@@ -145,7 +150,7 @@ export function OpenHeavensPage() {
         </Card>
       )}
 
-      {tab === 'groups' && (
+      {tab === 'groups' && !groups.isError && (
         <Card className="oh-panel">
           <div className="oh-panel-header"><h2>{t.groups}</h2><Button onClick={() => setEditor({ kind: 'group', item: null })}><Plus size={16}/>{t.create}</Button></div>
           <div className="oh-table-wrap"><table className="oh-table"><thead><tr><th>{t.name}</th><th>{t.joiningLink}</th><th>{t.status}</th><th></th></tr></thead>
@@ -154,7 +159,7 @@ export function OpenHeavensPage() {
         </Card>
       )}
 
-      {tab === 'meetings' && (
+      {tab === 'meetings' && !meetings.isError && (
         <Card className="oh-panel">
           <div className="oh-panel-header"><h2>{t.meetings}</h2><Button onClick={() => setEditor({ kind: 'meeting', item: null })}><Plus size={16}/>{t.create}</Button></div>
           <div className="oh-table-wrap"><table className="oh-table"><thead><tr><th>{t.titleLabel}</th><th>{t.date}</th><th>{t.startTime}</th><th>{t.location}</th><th>{t.status}</th><th></th></tr></thead>

@@ -6,6 +6,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { AppModule } from './app.module';
+import { OutdatedDatabaseFilter } from './common/filters/outdated-database.filter';
 import { runStartupMigrations } from './database/startup-migrations';
 import { serveWebsite } from './website/website';
 
@@ -25,6 +26,8 @@ async function bootstrap() {
 
   // Keep Nest's raw-body capture for signed webhooks while accepting bounded CMS snapshots and donation images.
   app.useBodyParser('json', { limit: '5mb' });
+
+  app.useGlobalFilters(new OutdatedDatabaseFilter(app.getHttpAdapter()));
 
   // Global Input Validation & Sanitization
   app.useGlobalPipes(

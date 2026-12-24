@@ -142,6 +142,7 @@ export function OverviewPage() {
           <div className="metric-error">
             <ErrorState
               messages={messages}
+              error={overviewQuery.error}
               onRetry={() => void overviewQuery.refetch()}
             />
           </div>
@@ -176,6 +177,7 @@ export function OverviewPage() {
         {registrationsQuery.isError && (
           <ErrorState
             messages={messages}
+            error={registrationsQuery.error}
             onRetry={() => void registrationsQuery.refetch()}
           />
         )}
@@ -262,6 +264,7 @@ export function OverviewPage() {
         {recentUsersQuery.isError && (
           <ErrorState
             messages={messages}
+            error={recentUsersQuery.error}
             onRetry={() => void recentUsersQuery.refetch()}
           />
         )}

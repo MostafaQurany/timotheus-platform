@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Eye, EyeOff, ImageOff, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { getApiErrorDetail } from '../../../i18n/api-errors'
 
 import { EmptyState, ErrorState, LoadingState } from '../../../components/feedback/query-states'
 import { Button } from '../../../components/ui/button'
@@ -32,13 +33,13 @@ export function CoursesPanel() {
       else await academyApi.setCourseStatus(course.id, action === 'publish' ? 'published' : 'draft')
     },
     onSuccess: (_data, { action }) => { toast.success(t(action === 'delete' ? 'deleted' : 'saved')); setAsking(null) },
-    onError: () => toast.error(t('failed')),
+    onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) }),
     onSettled: () => client.invalidateQueries({ queryKey: ['academy', 'courses'] }),
   })
 
   if (courses.isLoading || programs.isLoading) return <Card><LoadingState label={messages.loading} /></Card>
   if (courses.isError || programs.isError || !courses.data || !programs.data) {
-    return <Card><ErrorState messages={messages} onRetry={() => { void courses.refetch(); void programs.refetch() }} /></Card>
+    return <Card><ErrorState messages={messages} error={courses.error ?? programs.error} onRetry={() => { void courses.refetch(); void programs.refetch() }} /></Card>
   }
 
   if (editing !== null) {

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { getApiErrorDetail } from '../../../i18n/api-errors'
 
 import type { Area } from '../../../app/areas'
 import { ErrorState, LoadingState } from '../../../components/feedback/query-states'
@@ -22,7 +23,7 @@ function ProgramForm({ program, onClose }: { program: AcademyProgram; onClose: (
   const save = useMutation({
     mutationFn: () => academyApi.updateProgram(program.id, draft),
     onSuccess: async () => { await client.invalidateQueries({ queryKey: ['academy', 'programs'] }); toast.success(t('saved')); onClose() },
-    onError: () => toast.error(t('failed')),
+    onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) }),
   })
   return <form className="page-stack" noValidate onSubmit={(event) => {
     event.preventDefault()
@@ -47,11 +48,11 @@ export function ProgramsPanel({ area }: { area: Area }) {
   const visibility = useMutation({
     mutationFn: ({ id, ...input }: { id: string; visibleOnWebsite: boolean; visibleOnMobile: boolean }) => academyApi.updateProgramVisibility(id, input),
     onSuccess: () => client.invalidateQueries({ queryKey: ['academy', 'programs'] }),
-    onError: () => toast.error(t('failed')),
+    onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) }),
   })
   const key = area === 'website' ? 'visibleOnWebsite' : 'visibleOnMobile'
   if (programs.isLoading) return <Card><LoadingState label={messages.loading} /></Card>
-  if (programs.isError || !programs.data) return <Card><ErrorState messages={messages} onRetry={() => void programs.refetch()} /></Card>
+  if (programs.isError || !programs.data) return <Card><ErrorState messages={messages} error={programs.error} onRetry={() => void programs.refetch()} /></Card>
   return <div className="page-stack">
     <p className="field-hint">{t('programsHint')}</p>
     {programs.data.map((program) => <Card key={program.id} className="program-card">

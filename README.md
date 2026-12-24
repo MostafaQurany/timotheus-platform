@@ -122,8 +122,7 @@ run the NestJS process on the host:
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.development.yml up -d db
 npm ci
-npm run migration:run
-npm run start:dev
+npm run start:dev   # applies new database migrations first
 ```
 
 ### API Documentation

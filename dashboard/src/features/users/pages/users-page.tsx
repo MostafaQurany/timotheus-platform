@@ -250,7 +250,7 @@ export function UsersPage() {
 
         {query.isPending && <LoadingState label={messages.loading} />}
         {query.isError && (
-          <ErrorState messages={messages} onRetry={() => void query.refetch()} />
+          <ErrorState messages={messages} error={query.error} onRetry={() => void query.refetch()} />
         )}
         {query.data?.data.length === 0 && (
           <EmptyState

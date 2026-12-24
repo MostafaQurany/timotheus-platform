@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
+import { getApiErrorDetail } from '../../../i18n/api-errors'
 import { Card } from '../../../components/ui/card'
 import { Button } from '../../../components/ui/button'
 import { ErrorState, LoadingState, EmptyState } from '../../../components/feedback/query-states'
@@ -28,7 +29,7 @@ function MessageReview({ item }: { item: InboxItem }) {
   const [showProof, setShowProof] = useState(false)
   const assignees = useQuery({ queryKey: ['academy', 'inbox', 'assignees'], queryFn: async () => (await apiClient.get<{ data: { id: string; fullName: string }[] }>(`${base}/inbox/assignees`)).data.data })
   const proofQuery = useQuery({ queryKey: ['academy', 'inbox', item.id, 'proof'], queryFn: async () => (await apiClient.get<{ data: string | null }>(`${base}/inbox/${item.id}/proof`)).data.data, enabled: showProof && item.hasDonationProof })
-  const save = useMutation({ mutationFn: () => apiClient.patch(`${base}/inbox/${item.id}`, { status, internalNotes, assignedTo: assignedTo || null }), onSuccess: () => { toast.success(t('saved')); void client.invalidateQueries({ queryKey: ['academy', 'inbox'] }) }, onError: () => toast.error(t('failed')) })
+  const save = useMutation({ mutationFn: () => apiClient.patch(`${base}/inbox/${item.id}`, { status, internalNotes, assignedTo: assignedTo || null }), onSuccess: () => { toast.success(t('saved')); void client.invalidateQueries({ queryKey: ['academy', 'inbox'] }) }, onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) }) })
   const proof = typeof proofQuery.data === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,/.test(proofQuery.data) ? proofQuery.data : null
   return <Card><div className="page-stack">
     <div className="filter-bar"><strong>{String(item.payload.name ?? '—')} · {label(item.type)}</strong><span className="academy-status">{label(item.status)}</span><small>{new Date(item.createdAt).toLocaleString(locale)}</small></div>
@@ -41,7 +42,7 @@ function MessageReview({ item }: { item: InboxItem }) {
       <label className="form-field">{messages.status}<select value={status} onChange={event => setStatus(event.target.value)}>{(['new', 'in_progress', 'resolved'] as const).map(value => <option key={value} value={value}>{t(value)}</option>)}</select></label>
       <label className="form-field">{t('assignedTo')}<select value={assignedTo} disabled={assignees.isLoading || assignees.isError} onChange={event => setAssignedTo(event.target.value)}><option value="">{t('unassigned')}</option>{assignees.data?.map(admin => <option key={admin.id} value={admin.id}>{admin.fullName}</option>)}</select></label>
     </div>
-    {assignees.isError && <ErrorState messages={messages} onRetry={() => void assignees.refetch()} />}
+    {assignees.isError && <ErrorState messages={messages} error={assignees.error} onRetry={() => void assignees.refetch()} />}
     <label className="form-field">{t('internalNotes')}<textarea rows={3} maxLength={4000} value={internalNotes} onChange={event => setNotes(event.target.value)} /></label>
     <Button disabled={save.isPending || assignees.isError} onClick={() => save.mutate()}>{t('saveReview')}</Button>
   </div></Card>
@@ -67,7 +68,7 @@ export function WebsiteManager({ view }: { view: 'content' | 'inbox' }) {
   const [previewUrl,setPreviewUrl]=useState('')
   const channels=locale==='ar'?{website:'الموقع',mobile:'تطبيق الجوال',visibility:'ظهور المحتوى',migration:'مراجعة الحسابات المستوردة'}:locale==='de'?{website:'Website',mobile:'App',visibility:'Sichtbarkeit',migration:'Importierte Konten prüfen'}:{website:'Website',mobile:'Mobile app',visibility:'Content visibility',migration:'Review imported accounts'}
   const legacy = useQuery({queryKey:['academy','website','legacy-accounts'],queryFn:async()=>(await apiClient.get<{data:{legacyId:string;email:string;status:string;matchingUserId:string|null;verifiedAt:string|null}[]}>(`${base}/legacy-accounts`)).data.data})
-  const linkAccount=useMutation({mutationFn:(id:string)=>apiClient.post(`${base}/legacy-accounts/${encodeURIComponent(id)}/link`),onSuccess:()=>void client.invalidateQueries({queryKey:['academy','website','legacy-accounts']}),onError:()=>toast.error(t('failed'))})
+  const linkAccount=useMutation({mutationFn:(id:string)=>apiClient.post(`${base}/legacy-accounts/${encodeURIComponent(id)}/link`),onSuccess:()=>void client.invalidateQueries({queryKey:['academy','website','legacy-accounts']}),onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) })})
   const site = useQuery({ queryKey: ['academy', 'website'], queryFn: async () => (await apiClient.get<{ data: Site | null }>(`${base}/content`)).data.data })
   const draft = localDraft ?? site.data?.draft ?? null
   const uploading = useIsMutating({ mutationKey: uploadKey }) > 0
@@ -84,13 +85,13 @@ export function WebsiteManager({ view }: { view: 'content' | 'inbox' }) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [localDraft])
   const inbox = useQuery({ queryKey: ['academy', 'inbox', type, reviewStatus, page], queryFn: async () => (await apiClient.get<{ data: InboxItem[]; pagination?: { total: number; totalPages: number } }>(`${base}/inbox`, { params: { type: type || undefined, status: reviewStatus || undefined, page, limit: pageSize } })).data, enabled: view === 'inbox' })
-  const createPreview=useMutation({mutationFn:async()=>{const {data}=await apiClient.post<{data:{url:string}}>(`${base}/content/preview`,{content:draft});return data.data.url},onSuccess:url=>{setPreviewUrl(url)},onError:()=>toast.error(t('failed'))})
-  const save = useMutation({ mutationFn: async (publish: boolean) => { if (!draft) return; await apiClient.put(`${base}/content`, { content: draft }); if (publish) await apiClient.post(`${base}/content/publish`); }, onSuccess: async (_, publish) => { setLocalDraft(null); await client.invalidateQueries({ queryKey: ['academy', 'website'] }); toast.success(t(publish ? 'publishedNow' : 'saved')) }, onError: () => toast.error(t('failed')) })
-  const unpublish = useMutation({ mutationFn: () => apiClient.post(`${base}/content/unpublish`), onSuccess: () => { toast.success(t('saved')); void client.invalidateQueries({ queryKey: ['academy', 'website'] }) }, onError: () => toast.error(t('failed')) })
+  const createPreview=useMutation({mutationFn:async()=>{const {data}=await apiClient.post<{data:{url:string}}>(`${base}/content/preview`,{content:draft});return data.data.url},onSuccess:url=>{setPreviewUrl(url)},onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) })})
+  const save = useMutation({ mutationFn: async (publish: boolean) => { if (!draft) return; await apiClient.put(`${base}/content`, { content: draft }); if (publish) await apiClient.post(`${base}/content/publish`); }, onSuccess: async (_, publish) => { setLocalDraft(null); await client.invalidateQueries({ queryKey: ['academy', 'website'] }); toast.success(t(publish ? 'publishedNow' : 'saved')) }, onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) }) })
+  const unpublish = useMutation({ mutationFn: () => apiClient.post(`${base}/content/unpublish`), onSuccess: () => { toast.success(t('saved')); void client.invalidateQueries({ queryKey: ['academy', 'website'] }) }, onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) }) })
   return <div className="page-stack">
     {view !== 'inbox' ? <div className="page-stack">
       {site.isLoading && <LoadingState label={messages.loading} />}
-      {site.isError && <ErrorState messages={messages} onRetry={() => void site.refetch()} />}
+      {site.isError && <ErrorState messages={messages} error={site.error} onRetry={() => void site.refetch()} />}
       {!site.isLoading && !site.isError && !draft && <EmptyState title={t('noContent')} description="" />}
       {draft && !part && <><p className="page-intro">{t('chooseArea')}</p><div className="site-parts">{parts.map(item => item.link
         ? <Link className="site-part" key={item.id} to={item.link.to}><strong>{textIn(item.title, locale)}</strong><span>{textIn(item.hint, locale)}</span></Link>
@@ -114,7 +115,7 @@ export function WebsiteManager({ view }: { view: 'content' | 'inbox' }) {
       {Boolean(legacy.data?.length)&&<section className="academy-edit-group"><h4>{channels.migration}</h4>{legacy.data?.map(account=><div className="filter-bar" key={account.legacyId}><span>{account.email} · {label(account.status)}</span>{account.verifiedAt&&account.matchingUserId&&<Button variant="secondary" disabled={linkAccount.isPending} onClick={()=>linkAccount.mutate(account.legacyId)}>{t('saveReview')}</Button>}</div>)}</section>}
       </details>}
     </div> : <><div className="filter-bar"><label className="form-field">{t('allSubmissions')}<select value={type} onChange={event => { setType(event.target.value); setPage(1) }}><option value="">{t('allSubmissions')}</option>{(['contact', 'prayer', 'donation'] as const).map(value => <option key={value} value={value}>{t(value)}</option>)}</select></label><label className="form-field">{messages.status}<select value={reviewStatus} onChange={event => { setReviewStatus(event.target.value); setPage(1) }}><option value="">{t('allStatuses')}</option>{(['new','in_progress','resolved'] as const).map(value => <option key={value} value={value}>{t(value)}</option>)}</select></label></div>
-      {inbox.isLoading && <LoadingState label={messages.loading} />}{inbox.isError && <ErrorState messages={messages} onRetry={() => void inbox.refetch()} />}{inbox.data?.data.length === 0 && <EmptyState title={t('noSubmissions')} description="" />}{inbox.data?.data.map(item => <MessageReview key={`${item.id}-${item.status}-${item.assignedTo}-${item.internalNotes}`} item={item} />)}
+      {inbox.isLoading && <LoadingState label={messages.loading} />}{inbox.isError && <ErrorState messages={messages} error={inbox.error} onRetry={() => void inbox.refetch()} />}{inbox.data?.data.length === 0 && <EmptyState title={t('noSubmissions')} description="" />}{inbox.data?.data.map(item => <MessageReview key={`${item.id}-${item.status}-${item.assignedTo}-${item.internalNotes}`} item={item} />)}
       {inbox.data?.pagination && <div className="filter-bar"><Button variant="secondary" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>{t('previous')}</Button><span>{t('page')} {page} / {Math.max(1, inbox.data.pagination.totalPages)}</span><Button variant="secondary" disabled={page >= inbox.data.pagination.totalPages} onClick={() => setPage(value => value + 1)}>{t('next')}</Button></div>}</>}
   </div>
 }

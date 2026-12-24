@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Send, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { getApiErrorDetail } from '../../../i18n/api-errors'
 
 import { EmptyState, ErrorState, LoadingState } from '../../../components/feedback/query-states'
 import { Button } from '../../../components/ui/button'
@@ -56,12 +57,12 @@ export function NotificationsPage() {
       setDraft(null)
       if (send) setAsking({ action: 'send', item: { id, title: input.title[locale], sent: false } })
     },
-    onError: () => toast.error(t('failed')),
+    onError: (error) => toast.error(t('failed'), { description: getApiErrorDetail(error) }),
   })
   const act = useMutation({
     mutationFn: ({ action, item }: NonNullable<typeof asking>) => action === 'send' ? notificationsApi.send(item.id) : notificationsApi.remove(item.id),
     onSuccess: (_data, { action }) => toast.success(action === 'send' ? c('sent') : t('deleted')),
-    onError: (_error, { action }) => toast.error(action === 'send' ? c('sendFailed') : t('failed')),
+    onError: (error, { action }) => toast.error(action === 'send' ? c('sendFailed') : t('failed'), { description: getApiErrorDetail(error) }),
     onSettled: () => { setAsking(null); return refresh() },
   })
   const missing = (value: ContentLanguage) => !draft?.title[value].trim() || !draft.body[value].trim()
@@ -94,7 +95,7 @@ export function NotificationsPage() {
       <div className="filter-bar"><Button type="button" disabled={save.isPending} onClick={() => submit(true)}><Send aria-hidden="true" size={16} />{c('saveSend')}</Button><Button type="submit" variant="secondary" disabled={save.isPending}>{t('saveDraft')}</Button><Button type="button" variant="secondary" onClick={() => setDraft(null)}>{t('cancel')}</Button></div>
     </form></Card>}
     <Card>
-      {list.isLoading ? <LoadingState label={messages.loading} /> : list.isError ? <ErrorState messages={messages} onRetry={() => void list.refetch()} /> : !list.data?.length ? <EmptyState title={c('empty')} />
+      {list.isLoading ? <LoadingState label={messages.loading} /> : list.isError ? <ErrorState messages={messages} error={list.error} onRetry={() => void list.refetch()} /> : !list.data?.length ? <EmptyState title={c('empty')} />
         : <div className="data-table-wrap"><table className="data-table course-table">
           <thead><tr><th>{t('title')}</th><th>{c('category')}</th><th>{messages.status}</th><th>{c('date')}</th><th>{c('readBy')}</th><th>{messages.actions}</th></tr></thead>
           <tbody>{list.data.map((item) => {

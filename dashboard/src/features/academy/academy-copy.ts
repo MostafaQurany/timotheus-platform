@@ -23,7 +23,7 @@ const copy = {
   remove: ['Remove item', 'حذف العنصر', 'Eintrag entfernen'],
   removeConfirm: ['Remove this item from the draft?', 'حذف هذا العنصر من المسودة؟', 'Diesen Eintrag aus dem Entwurf entfernen?'],
   saved: ['Changes saved', 'تم حفظ التغييرات', 'Änderungen gespeichert'],
-  failed: ['Unable to save. Please check the fields and try again.', 'تعذر الحفظ. تحقق من الحقول وحاول مجددًا.', 'Speichern fehlgeschlagen. Prüfen Sie die Felder und versuchen Sie es erneut.'],
+  failed: ['The change was not saved', 'ماتحفظش', 'Nicht gespeichert'],
   invalidJson: ['Choose a valid content JSON object.', 'اختر ملف JSON صالحًا للمحتوى.', 'Wählen Sie ein gültiges Inhalts-JSON-Objekt.'],
   noContent: ['No draft exists. Import a content snapshot to begin.', 'لا توجد مسودة. استورد نسخة محتوى للبدء.', 'Kein Entwurf vorhanden. Importieren Sie einen Inhaltsstand.'],
   allSubmissions: ['All submissions', 'كل الرسائل', 'Alle Anfragen'],

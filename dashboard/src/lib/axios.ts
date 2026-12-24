@@ -130,8 +130,3 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
   }
   return fallback
 }
-
-/** For a toast under a translated title: what the server refused, when it said so. */
-export function getApiErrorDetail(error: unknown): string | undefined {
-  return getApiErrorMessage(error, '') || undefined
-}

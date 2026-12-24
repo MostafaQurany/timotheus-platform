@@ -22,7 +22,7 @@ import { toast } from 'sonner'
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
 import { useLocale } from '../../../i18n/use-locale'
-import { getApiErrorDetail } from '../../../lib/axios'
+import { getApiErrorDetail } from '../../../i18n/api-errors'
 import { aiAssistantApi } from '../api/ai-assistant.api'
 import { aiAssistantMessages } from '../messages'
 import type {
@@ -125,12 +125,14 @@ function StatusBadge({
 function SectionLoading({
   loading,
   failed,
+  error,
   label,
   retryLabel,
   onRetry,
 }: {
   loading: boolean
   failed: boolean
+  error?: unknown
   label: string
   retryLabel: string
   onRetry: () => void
@@ -139,7 +141,7 @@ function SectionLoading({
   if (!failed) return null
   return (
     <div className="ai-inline-error" role="alert">
-      <span>{label}</span>
+      <span>{label} {getApiErrorDetail(error)}</span>
       <Button variant="secondary" type="button" onClick={onRetry}>
         {retryLabel}
       </Button>
@@ -468,6 +470,7 @@ export function AiAssistantPage() {
       <SectionLoading
         loading={currentSectionQuery.isPending}
         failed={currentSectionQuery.isError}
+        error={currentSectionQuery.error}
         label={
           currentSectionQuery.isPending ? copy.loading : copy.loadFailed
         }
