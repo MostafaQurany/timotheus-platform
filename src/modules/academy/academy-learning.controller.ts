@@ -5,6 +5,7 @@ import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsDefined,
 import { DataSource } from 'typeorm';
 import { randomUUID } from 'node:crypto';
 import { AdminRolesGuard } from '../../common/guards/admin-roles.guard';
+import { programSlugType, whatsappOf } from './course-marketing';
 import { ProgramEntity, ProgramType } from '../programs/entities/program.entity';
 import { ProgramsService } from '../programs/services/programs.service';
 
@@ -14,12 +15,18 @@ class AdmissionDto {
 class ReviewDto {
   @IsOptional() @IsString() @MaxLength(2000) reviewNote?: string;
 }
-class TranslationDto {
+export class TranslationDto {
   @IsIn(['en', 'ar', 'de']) locale: string;
   @IsString() @MinLength(1) @MaxLength(200) title: string;
   @IsOptional() @IsString() @MaxLength(500) shortDescription?: string;
   @IsOptional() @IsString() @MaxLength(8000) description?: string;
   @IsOptional() @IsString() @MaxLength(20000) supportingText?: string;
+  // Course marketing: shown on the course screen of the app.
+  @IsOptional() @IsString() @MaxLength(200) duration?: string;
+  @IsOptional() @IsString() @MaxLength(200) schedule?: string;
+  @IsOptional() @IsString() @MaxLength(200) format?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(300, { each: true }) outcomes?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(300, { each: true }) steps?: string[];
 }
 class CourseDto {
   @IsUUID() programId: string;
@@ -27,6 +34,8 @@ class CourseDto {
   @IsString() @MaxLength(120) @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/) slug: string;
   @IsOptional() @IsString() @MaxLength(150) instructorName?: string;
   @IsOptional() @IsUrl({ protocols: ['https', 'http'], require_protocol: true, require_tld: false }) @MaxLength(2048) coverImage?: string | null;
+  @IsOptional() @IsUrl({ protocols: ['https', 'http'], require_protocol: true, require_tld: false }) @MaxLength(2048) promoVideoUrl?: string | null;
+  @IsOptional() @IsUrl({ protocols: ['https', 'http'], require_protocol: true, require_tld: false }) @MaxLength(2048) registrationUrl?: string | null;
   @IsInt() @Min(0) displayOrder: number;
   @IsIn(['draft', 'published', 'archived']) status: string;
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(3) @ValidateNested({ each: true }) @Type(() => TranslationDto) translations: TranslationDto[];
@@ -69,7 +78,7 @@ class StatusDto {
 
 const admissionFields = 'a.id, a.user_id AS "userId", a.status, a.applicant_note AS "applicantNote", a.reviewer_id AS "reviewerId", a.review_note AS "reviewNote", a.reviewed_at AS "reviewedAt", a.created_at AS "createdAt"';
 const studentFields = 's.id, s.user_id AS "userId", s.student_number AS "studentNumber", s.status, s.approved_at AS "approvedAt"';
-const courseFields = 'c.id, c.program_id AS "programId", c.track_id AS "trackId", c.slug, c.instructor_name AS "instructorName", c.display_order AS "displayOrder", c.status, c.translations, c.cover_image AS "coverImage"';
+const courseFields = 'c.id, c.program_id AS "programId", c.track_id AS "trackId", c.slug, c.instructor_name AS "instructorName", c.display_order AS "displayOrder", c.status, c.translations, c.cover_image AS "coverImage", c.promo_video_url AS "promoVideoUrl", c.registration_url AS "registrationUrl"';
 const lessonFields = 'l.id, l.course_id AS "courseId", l.slug, l.display_order AS "displayOrder", l.status, l.translations, l.video_url AS "videoUrl", l.attachments';
 function hydrateRows(data: unknown): unknown {
   if (Array.isArray(data)) return data.map(hydrateRows);
@@ -136,12 +145,29 @@ export class AcademyLearningController {
     return success(row ?? null);
   }
 
+  /** The program's title and introduction for its screen in the app. */
+  @Get('programs/:slug')
+  async program(@Param('slug') slug: string, @Query('channel') channel = 'mobile') {
+    const type = programSlugType(slug);
+    const [row] = type ? await this.db.query(`SELECT title, description FROM programs WHERE type = ? AND isActive = true AND ${channelColumn(channel)} = true`, [type]) : [];
+    if (!row) throw new NotFoundException('Program not found');
+    const json = (value: unknown) => (typeof value === 'string' ? JSON.parse(value) : value);
+    return { success: true, data: { slug, title: json(row.title), description: json(row.description) } };
+  }
+
+  /** The register button of the app opens WhatsApp with this number when a course has no registration link. */
+  private async withWhatsapp(rows: Record<string, unknown>[]) {
+    const [site] = await this.db.query('SELECT published FROM academy_site_content WHERE id = 1');
+    const whatsappNumber = whatsappOf(site?.published);
+    return rows.map((row) => ({ ...row, whatsappNumber }));
+  }
+
   @Get('programs/:slug/courses')
   async courses(@Param('slug') slug: string, @Query('channel') channel = 'mobile') {
-    const type = slug === 'built-on-rock' ? ProgramType.BUILT_ON_THE_ROCK : slug.replace(/-/g, '_');
-    if (!Object.values(ProgramType).includes(type as ProgramType)) throw new NotFoundException('Program not found');
-    return success(await this.db.query(`SELECT ${courseFields} FROM academy_courses c JOIN programs p ON p.id = c.program_id
-      WHERE p.type = ? AND p.isActive = true AND p.${channelColumn(channel)} = true AND c.status = 'published' ORDER BY c.display_order, c.slug`, [type]));
+    const type = programSlugType(slug);
+    if (!type) throw new NotFoundException('Program not found');
+    return success(await this.withWhatsapp(await this.db.query(`SELECT ${courseFields} FROM academy_courses c JOIN programs p ON p.id = c.program_id
+      WHERE p.type = ? AND p.isActive = true AND p.${channelColumn(channel)} = true AND c.status = 'published' ORDER BY c.display_order, c.slug`, [type])));
   }
 
   @Get('courses/:id')
@@ -149,7 +175,7 @@ export class AcademyLearningController {
     const [row] = await this.db.query(`SELECT ${courseFields} FROM academy_courses c JOIN programs p ON p.id = c.program_id
       WHERE c.id = ? AND c.status = 'published' AND p.isActive = true AND p.${channelColumn(channel)} = true`, [id]);
     if (!row) throw new NotFoundException('Course not found');
-    return success(row);
+    return success((await this.withWhatsapp([row]))[0]);
   }
 
   private async requireStudent(userId: string) {
@@ -261,8 +287,8 @@ export class AdminAcademyLearningController {
   async createCourse(@Body() dto: CourseDto) {
     await this.validateCourse(dto);
     const id = randomUUID();
-    await uniqueSlug(this.db.query(`INSERT INTO academy_courses(id,program_id, track_id, slug, instructor_name, cover_image, display_order, status, translations, created_at, updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,NOW(6),NOW(6))`, [id,dto.programId, dto.trackId ?? null, dto.slug, dto.instructorName ?? null, dto.coverImage || null, dto.displayOrder, dto.status, JSON.stringify(dto.translations)]));
+    await uniqueSlug(this.db.query(`INSERT INTO academy_courses(id,program_id, track_id, slug, instructor_name, cover_image, promo_video_url, registration_url, display_order, status, translations, created_at, updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,NOW(6),NOW(6))`, [id,dto.programId, dto.trackId ?? null, dto.slug, dto.instructorName ?? null, dto.coverImage || null, dto.promoVideoUrl || null, dto.registrationUrl || null, dto.displayOrder, dto.status, JSON.stringify(dto.translations)]));
     return success([{id}]);
   }
 
@@ -270,8 +296,8 @@ export class AdminAcademyLearningController {
   async updateCourse(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CourseDto) {
     if (!(await this.db.query('SELECT id FROM academy_courses WHERE id = ?', [id])).length) throw new NotFoundException();
     await this.validateCourse(dto);
-    await uniqueSlug(this.db.query(`UPDATE academy_courses SET program_id=?, track_id=?, slug=?, instructor_name=?, cover_image=?, display_order=?, status=?, translations=?, updated_at=NOW(6) WHERE id=?`,
-      [dto.programId, dto.trackId ?? null, dto.slug, dto.instructorName ?? null, dto.coverImage || null, dto.displayOrder, dto.status, JSON.stringify(dto.translations), id]));
+    await uniqueSlug(this.db.query(`UPDATE academy_courses SET program_id=?, track_id=?, slug=?, instructor_name=?, cover_image=?, promo_video_url=?, registration_url=?, display_order=?, status=?, translations=?, updated_at=NOW(6) WHERE id=?`,
+      [dto.programId, dto.trackId ?? null, dto.slug, dto.instructorName ?? null, dto.coverImage || null, dto.promoVideoUrl || null, dto.registrationUrl || null, dto.displayOrder, dto.status, JSON.stringify(dto.translations), id]));
     return success(null);
   }
 
