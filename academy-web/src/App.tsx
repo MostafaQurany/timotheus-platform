@@ -2008,7 +2008,7 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
       ) : (
         <>
       {/* ---------------------------------------------------------- Video Hero */}
-      <VideoHero config={cms.heroVideo} text={site} language={language} />
+      <VideoHero config={cms.heroVideo} language={language} />
 
       <section className="academy-overview">
         <div className="academy-container academy-overview-inner">

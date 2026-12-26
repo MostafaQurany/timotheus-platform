@@ -32,7 +32,7 @@ export const parts: Part[] = [
   {
     id: 'hero', title: ['Header video and picture', 'فيديو وصورة أول الصفحة', 'Titelvideo und Titelbild'],
     hint: ['Main picture and introduction video', 'الصورة الرئيسية وفيديو المقدمة', 'Hauptbild und Einführungsvideo'],
-    fields: [{ path: 'heroVideo' }, site('watchButton')],
+    fields: [{ path: 'heroVideo' }],
   },
   {
     id: 'home', title: ['Introduction and resource pictures', 'التعريف وصور الأقسام', 'Vorstellung und Bereichsbilder'],
