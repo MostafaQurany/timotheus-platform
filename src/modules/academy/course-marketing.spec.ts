@@ -3,7 +3,7 @@ import { validate } from 'class-validator';
 
 import { ProgramType } from '../programs/entities/program.entity';
 import { TranslationDto } from './academy-learning.controller';
-import { programSlugType, whatsappOf } from './course-marketing';
+import { parsedJson, programSlugType, whatsappOf } from './course-marketing';
 
 describe('course marketing', () => {
   it('reads the WhatsApp number from published content', () =>
@@ -27,5 +27,13 @@ describe('course marketing', () => {
     expect(await validate(ok)).toHaveLength(0);
     const bad = plainToInstance(TranslationDto, { locale: 'ar', title: 'x', outcomes: Array(21).fill('a') });
     expect((await validate(bad)).length).toBeGreaterThan(0);
+  });
+});
+
+describe('parsedJson', () => {
+  it('reads JSON text and leaves bad text as null', () => {
+    expect(parsedJson('{"en":"Intro"}')).toEqual({ en: 'Intro' });
+    expect(parsedJson('not json')).toBeNull();
+    expect(parsedJson({ en: 'x' })).toEqual({ en: 'x' });
   });
 });

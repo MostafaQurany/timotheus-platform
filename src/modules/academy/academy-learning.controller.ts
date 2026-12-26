@@ -5,7 +5,7 @@ import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsDefined,
 import { DataSource } from 'typeorm';
 import { randomUUID } from 'node:crypto';
 import { AdminRolesGuard } from '../../common/guards/admin-roles.guard';
-import { programSlugType, whatsappOf } from './course-marketing';
+import { parsedJson, programSlugType, whatsappOf } from './course-marketing';
 import { ProgramEntity, ProgramType } from '../programs/entities/program.entity';
 import { ProgramsService } from '../programs/services/programs.service';
 
@@ -151,8 +151,7 @@ export class AcademyLearningController {
     const type = programSlugType(slug);
     const [row] = type ? await this.db.query(`SELECT title, description FROM programs WHERE type = ? AND isActive = true AND ${channelColumn(channel)} = true`, [type]) : [];
     if (!row) throw new NotFoundException('Program not found');
-    const json = (value: unknown) => (typeof value === 'string' ? JSON.parse(value) : value);
-    return { success: true, data: { slug, title: json(row.title), description: json(row.description) } };
+    return { success: true, data: { slug, title: parsedJson(row.title), description: parsedJson(row.description) } };
   }
 
   /** The register button of the app opens WhatsApp with this number when a course has no registration link. */
