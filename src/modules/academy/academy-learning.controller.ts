@@ -68,9 +68,11 @@ class ProgramDescriptionDto {
   @IsString() @MaxLength(4000) ar: string;
   @IsString() @MaxLength(4000) de: string;
 }
-class ProgramDto {
+export class ProgramDto {
   @IsDefined() @ValidateNested() @Type(() => ProgramTitleDto) title: ProgramTitleDto;
   @IsDefined() @ValidateNested() @Type(() => ProgramDescriptionDto) description: ProgramDescriptionDto;
+  /** The background picture of the program's page; null removes it, leaving it out keeps it. */
+  @IsOptional() @IsUrl({ protocols: ['https', 'http'], require_protocol: true, require_tld: false }) @MaxLength(2048) coverImageUrl?: string | null;
 }
 class StatusDto {
   @IsIn(['active', 'deactivated']) status: string;
@@ -149,9 +151,9 @@ export class AcademyLearningController {
   @Get('programs/:slug')
   async program(@Param('slug') slug: string, @Query('channel') channel = 'mobile') {
     const type = programSlugType(slug);
-    const [row] = type ? await this.db.query(`SELECT title, description FROM programs WHERE type = ? AND isActive = true AND ${channelColumn(channel)} = true`, [type]) : [];
+    const [row] = type ? await this.db.query(`SELECT title, description, coverImageUrl FROM programs WHERE type = ? AND isActive = true AND ${channelColumn(channel)} = true`, [type]) : [];
     if (!row) throw new NotFoundException('Program not found');
-    return { success: true, data: { slug, title: parsedJson(row.title), description: parsedJson(row.description) } };
+    return { success: true, data: { slug, title: parsedJson(row.title), description: parsedJson(row.description), coverImage: row.coverImageUrl || null } };
   }
 
   /** The register button of the app opens WhatsApp with this number when a course has no registration link. */
@@ -264,7 +266,11 @@ export class AdminAcademyLearningController {
 
   @Patch('courses/programs/:id')
   async updateProgram(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ProgramDto) {
-    const result = await this.db.getRepository(ProgramEntity).update(id, { title: { ...dto.title }, description: { ...dto.description } });
+    const result = await this.db.getRepository(ProgramEntity).update(id, {
+      title: { ...dto.title },
+      description: { ...dto.description },
+      ...(dto.coverImageUrl !== undefined && { coverImageUrl: (dto.coverImageUrl || null) as string }),
+    });
     if (!result.affected) throw new NotFoundException('Program not found');
     return success(null);
   }

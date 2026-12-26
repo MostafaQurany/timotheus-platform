@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil } from 'lucide-react'
-import { useState } from 'react'
+import { ImageOff, Pencil, Upload } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { getApiErrorDetail } from '../../../i18n/api-errors'
 
@@ -16,7 +16,13 @@ function ProgramForm({ program, onClose }: { program: AcademyProgram; onClose: (
   const { t, locale } = useAcademyCopy()
   const client = useQueryClient()
   const all = (value: Record<string, string>) => Object.fromEntries(contentLanguages.map((language) => [language, value?.[language] ?? '']))
-  const [draft, setDraft] = useState({ title: all(program.title), description: all(program.description) })
+  const [draft, setDraft] = useState({ title: all(program.title), description: all(program.description), coverImageUrl: program.coverImageUrl ?? null })
+  const fileInput = useRef<HTMLInputElement>(null)
+  const upload = useMutation({
+    mutationFn: academyApi.uploadCover,
+    onSuccess: (coverImageUrl) => setDraft((current) => ({ ...current, coverImageUrl })),
+    onError: (error) => toast.error(t('imageFailed'), { description: getApiErrorDetail(error) }),
+  })
   const [language, setLanguage] = useState<ContentLanguage>(locale)
   const [checked, setChecked] = useState(false)
   const missing = (value: ContentLanguage) => !draft.title[value].trim()
@@ -34,8 +40,17 @@ function ProgramForm({ program, onClose }: { program: AcademyProgram; onClose: (
     <LanguageTabs value={language} onChange={setLanguage} missing={missing} />
     <label className="form-field"><span>{t('title')} *</span><input dir="auto" maxLength={200} value={draft.title[language]} aria-invalid={checked && missing(language)} onChange={(event) => setDraft({ ...draft, title: { ...draft.title, [language]: event.target.value } })} />{checked && missing(language) && <small className="field-error">{t('requiredField')}</small>}</label>
     <label className="form-field"><span>{t('description')}</span><textarea dir="auto" rows={4} maxLength={4000} value={draft.description[language]} onChange={(event) => setDraft({ ...draft, description: { ...draft.description, [language]: event.target.value } })} /></label>
+    <div className="site-media">
+      <div className="site-media-frame">{draft.coverImageUrl ? <img src={draft.coverImageUrl} alt={t('programBackground')} /> : <ImageOff aria-hidden="true" size={26} />}</div>
+      <div className="site-media-side"><strong>{t('programBackground')}</strong><small className="field-hint">{t('programBackgroundHint')}</small>
+        <div className="filter-bar">
+          <Button type="button" variant="secondary" disabled={upload.isPending} onClick={() => fileInput.current?.click()}><Upload aria-hidden="true" size={16} />{t(upload.isPending ? 'uploading' : 'changeImage')}</Button>
+          <input ref={fileInput} hidden type="file" aria-label={t('programBackground')} accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) upload.mutate(file) }} />
+          {draft.coverImageUrl && <Button type="button" variant="secondary" onClick={() => setDraft({ ...draft, coverImageUrl: null })}>{t('removeCover')}</Button>}
+        </div></div>
+    </div>
     <p className="field-hint">{t('sharedProgram')}</p>
-    <div className="filter-bar"><Button type="submit" disabled={save.isPending}>{t('save')}</Button><Button type="button" variant="secondary" onClick={onClose}>{t('cancel')}</Button></div>
+    <div className="filter-bar"><Button type="submit" disabled={save.isPending || upload.isPending}>{t('save')}</Button><Button type="button" variant="secondary" onClick={onClose}>{t('cancel')}</Button></div>
   </form>
 }
 

@@ -164,6 +164,8 @@ const copy = {
   cover: ['Cover picture', 'صورة الغلاف', 'Titelbild'],
   coverHint: ['Shown beside the course in the app and on the website. JPG, PNG or WebP. Save the course after uploading.', 'بتظهر جنب الدورة في الأبليكيشن والموقع. JPG أو PNG أو WebP. احفظ الدورة بعد الرفع.', 'Erscheint neben dem Kurs in App und Website. JPG, PNG oder WebP. Nach dem Hochladen den Kurs speichern.'],
   removeCover: ['Remove picture', 'إزالة الصورة', 'Bild entfernen'],
+  programBackground: ['Background picture', 'صورة الخلفية', 'Hintergrundbild'],
+  programBackgroundHint: ['The large picture at the top of the program page in the app. JPG, PNG or WebP, preferably wide. Without one, the app shows its own picture.', 'الصورة الكبيرة اللي فوق في صفحة البرنامج في الأبليكيشن. JPG أو PNG أو WebP، ويفضل تكون عريضة. لو مفيش صورة، الأبليكيشن بيعرض صورته الافتراضية.', 'Das große Bild oben auf der Programmseite in der App. JPG, PNG oder WebP, am besten breit. Ohne Bild zeigt die App ihr eigenes.'],
   track: ['Track', 'المسار', 'Schwerpunkt'],
   requiredHint: ['Fields marked * are required. The title is needed in all three languages.', 'الخانات اللي عليها * مطلوبة، والعنوان مطلوب باللغات التلاتة.', 'Mit * markierte Felder sind Pflicht. Der Titel wird in allen drei Sprachen benötigt.'],
   requiredField: ['This field is required.', 'الخانة دي مطلوبة.', 'Dieses Feld ist erforderlich.'],

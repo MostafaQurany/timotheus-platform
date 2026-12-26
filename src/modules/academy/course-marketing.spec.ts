@@ -2,7 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
 import { ProgramType } from '../programs/entities/program.entity';
-import { TranslationDto } from './academy-learning.controller';
+import { ProgramDto, TranslationDto } from './academy-learning.controller';
 import { parsedJson, programSlugType, whatsappOf } from './course-marketing';
 
 describe('course marketing', () => {
@@ -27,6 +27,20 @@ describe('course marketing', () => {
     expect(await validate(ok)).toHaveLength(0);
     const bad = plainToInstance(TranslationDto, { locale: 'ar', title: 'x', outcomes: Array(21).fill('a') });
     expect((await validate(bad)).length).toBeGreaterThan(0);
+  });
+});
+
+describe('program background picture', () => {
+  const program = (coverImageUrl: unknown) => plainToInstance(ProgramDto, {
+    title: { en: 'a', ar: 'b', de: 'c' }, description: { en: '', ar: '', de: '' }, coverImageUrl,
+  });
+  it('accepts a picture link, none, or a cleared one', async () => {
+    expect(await validate(program('http://localhost:3000/api/v1/academy/website/files/a.jpg'))).toHaveLength(0);
+    expect(await validate(program(undefined))).toHaveLength(0);
+    expect(await validate(program(null))).toHaveLength(0);
+  });
+  it('rejects a link that is not http or https', async () => {
+    expect((await validate(program('javascript:alert(1)'))).length).toBeGreaterThan(0);
   });
 });
 

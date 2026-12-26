@@ -55,6 +55,7 @@ export type AcademyProgram = {
   type: string
   title: Record<string, string>
   description: Record<string, string>
+  coverImageUrl?: string | null
   visibleOnWebsite: boolean
   visibleOnMobile: boolean
 }
@@ -108,7 +109,7 @@ export const academyApi = {
   async updateProgramVisibility(id:string,input:{visibleOnWebsite:boolean;visibleOnMobile:boolean}) {
     await apiClient.patch(`/admin/academy/courses/programs/${id}/visibility`,input)
   },
-  async updateProgram(id: string, input: Pick<AcademyProgram, 'title' | 'description'>) {
+  async updateProgram(id: string, input: Pick<AcademyProgram, 'title' | 'description' | 'coverImageUrl'>) {
     await apiClient.patch(`/admin/academy/courses/programs/${id}`, input)
   },
   async createCourse(input: Omit<AcademyCourse, 'id'>) {
