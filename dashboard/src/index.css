@@ -2131,6 +2131,8 @@ fieldset.card { display: grid; gap: 14px; min-inline-size: 0; }
 .site-part:hover, .site-part:focus-visible { border-color: var(--color-gold); outline: none; box-shadow: 0 0 0 1px var(--color-gold); }
 .site-part strong { color: var(--color-navy); font-size: 16px; }
 .site-part span { color: var(--color-muted); font-size: 13px; line-height: 1.6; }
+.site-topic img { inline-size: 100%; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: cover; }
+.site-topic > svg { color: var(--color-muted); }
 .site-part-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .site-part-head h3 { margin: 0; }
 .site-fields { display: grid; gap: 20px; min-inline-size: 0; }

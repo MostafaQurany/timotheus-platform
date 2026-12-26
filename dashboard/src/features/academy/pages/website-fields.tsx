@@ -6,6 +6,7 @@ import { getApiErrorDetail } from '../../../i18n/api-errors'
 import { Button } from '../../../components/ui/button'
 import { apiClient } from '../../../lib/axios'
 import { useAcademyCopy } from '../academy-copy'
+import { ArticlesByTopic } from './article-topics'
 import { fieldLabel, getIn, isImageKey as isImage, journeyStep, pictures, textIn, type PartField, type Path } from '../website-parts'
 
 export type EditorProps = { draft: Record<string, unknown>; language: string; set: (path: Path, value: unknown) => void }
@@ -102,7 +103,7 @@ function ListField({ name, path, field, items, ...editor }: EditorProps & { name
   </section>
 }
 
-function ObjectFields({ path, value, ...editor }: EditorProps & { path: Path; value: Record<string, unknown> }) {
+export function ObjectFields({ path, value, ...editor }: EditorProps & { path: Path; value: Record<string, unknown> }) {
   const translated = isObject(value.translations) ? { ...(getIn(value.translations, [editor.language]) as Record<string, unknown> | undefined) } : null
   if (translated) for (const key of Object.keys((getIn(value.translations, ['ar']) ?? {}) as object)) translated[key] ??= Array.isArray(value[key]) ? [] : ''
   const keys = Object.keys(value).filter(key => {
@@ -160,6 +161,9 @@ export function PartEditor({ fields, ...editor }: EditorProps & { fields: PartFi
   const { locale } = useAcademyCopy()
   return <div className="site-fields">{fields.map(field => {
     if (field.path === 'journey') return <JourneyFields key={field.path} {...editor} />
+    // Articles are edited topic first, so the topics list is part of that screen.
+    if (field.path === 'articleTopics') return null
+    if (field.path === 'articleContent.{lang}.articles') return <ArticlesByTopic key={field.path} {...editor} articleTemplate={field.template ?? {}} topicTemplate={fields.find(item => item.path === 'articleTopics')?.template ?? {}} />
     const path = field.path.replace('{lang}', editor.language).split('.')
     const value = getIn(editor.draft, path)
     return <Fragment key={field.path}>

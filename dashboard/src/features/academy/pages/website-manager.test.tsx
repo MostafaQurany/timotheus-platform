@@ -94,22 +94,46 @@ describe('WebsiteManager', () => {
     expect(screen.getAllByLabelText('تغيير الصورة: الصورة')).toHaveLength(4)
   })
 
-  it('adds an article with every field and keeps unsaved work after leaving the page', async () => {
+  it('adds an article inside a topic and keeps unsaved work after leaving the page', async () => {
     const user = userEvent.setup()
     const { client, unmount } = open()
     await user.click(await screen.findByRole('link', { name: /^المقالات/ }))
-    const count = academyDefaultContent.articleContent.ar.articles.length
-    const list = screen.getByRole('heading', { name: new RegExp(`^المقالات \\(${count}\\)`) }).closest('section')!
-    await user.click(within(list).getByRole('button', { name: /إضافة عنصر/ }))
+    await user.click(screen.getByRole('button', { name: /^من هو يسوع؟/ }))
+    const before = academyDefaultContent.articleContent.ar.articles.length
+    await user.click(screen.getByRole('button', { name: 'مقال جديد في من هو يسوع؟' }))
     unmount()
     open(client)
     await user.click(await screen.findByRole('link', { name: /^المقالات/ }))
     await user.click(screen.getByRole('button', { name: 'حفظ المسودة' }))
     await waitFor(() => expect(api.put).toHaveBeenCalled())
-    const added = api.put.mock.calls[0][1].content.articleContent.ar.articles
-    expect(added).toHaveLength(count + 1)
-    expect(Object.keys(added.at(-1))).toEqual(expect.arrayContaining(['id', 'title', 'excerpt', 'content', 'image', 'topicId']))
+    const saved = api.put.mock.calls[0][1].content.articleContent.ar.articles
+    expect(saved).toHaveLength(before + 1)
+    expect(saved.at(-1)).toMatchObject({ topicId: 'who-is-jesus' })
+    expect(Object.keys(saved.at(-1))).toEqual(expect.arrayContaining(['id', 'title', 'excerpt', 'content', 'image', 'topicId']))
     expect(api.post).not.toHaveBeenCalledWith('/admin/academy/website/content/publish')
+  })
+
+  it('shows only the articles of the opened topic, in the editing language', async () => {
+    const user = userEvent.setup()
+    open()
+    await user.click(await screen.findByRole('link', { name: /^المقالات/ }))
+    await user.click(screen.getByRole('button', { name: /^من هو يسوع؟/ }))
+    expect(screen.getAllByText('ألوهية المسيح', { selector: 'summary span' })).toHaveLength(1)
+    expect(screen.queryAllByText('الخادم الأمين في زمن متغير', { selector: 'summary span' })).toHaveLength(0)
+    expect(screen.queryByLabelText('التصنيف')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'الإنجليزية' }))
+    expect(screen.getByRole('heading', { name: 'Who Is Jesus?' })).toBeInTheDocument()
+    expect(screen.queryAllByText('ألوهية المسيح', { selector: 'summary span' })).toHaveLength(0)
+  })
+
+  it('removing a topic keeps its articles under articles without a topic', async () => {
+    const user = userEvent.setup()
+    open()
+    await user.click(await screen.findByRole('link', { name: /^المقالات/ }))
+    await user.click(screen.getByRole('button', { name: /^من هو يسوع؟/ }))
+    await user.click(screen.getByRole('button', { name: 'امسح الموضوع ده' }))
+    await user.click(screen.getByRole('button', { name: /^مقالات من غير موضوع/ }))
+    expect(screen.getAllByText('ألوهية المسيح', { selector: 'summary span' })).toHaveLength(1)
   })
 
   it('changes any picture from the page with all of them', async () => {

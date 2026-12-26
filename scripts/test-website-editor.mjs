@@ -26,9 +26,7 @@ try {
  await page.getByRole('link',{name:'Website',exact:true}).click();await page.locator('.site-part').nth(12).waitFor();
  let pictures=0,texts=0;
  const marks=[]; // text typed in each English field
- for(const name of partNames){
-  await page.locator('.site-part',{has:page.locator('strong',{hasText:new RegExp(`^${name}$`)})}).click();
-  await page.locator('.site-part-head').waitFor();
+ const uploadPictures=async()=>{
   await page.evaluate(()=>document.querySelectorAll('.site-fields details.site-item').forEach(item=>{item.open=true}));
   const inputs=page.locator('.site-media:not(:has(video)) input[type=file][accept^="image"]');
   for(let index=0;index<await inputs.count();index++){
@@ -37,10 +35,29 @@ try {
    await page.waitForFunction(([at,old])=>{const link=document.querySelectorAll('.site-media:has(input[accept^="image"]) .site-link')[at];return link.value!==old&&!document.querySelector('.site-upload.is-busy')},[index,before]);
    pictures++;
   }
-  if(name==='Articles'){await page.locator('.site-list').first().getByRole('button',{name:/Add item/}).last().click();const added=page.locator('.site-list').first().locator('.site-item').last();await added.evaluate(node=>{node.open=true});await added.getByLabel('Title',{exact:true}).fill('Added article');await added.locator('input[type=file]').first().setInputFiles({name:'n.png',mimeType:'image/png',buffer:png});await page.waitForFunction(()=>[...document.querySelectorAll('.site-list')][0].querySelector('.site-item:last-of-type .site-media-frame img'))}
-  if(name==='Header video and picture'){await page.getByLabel('Video source').selectOption('mp4');await page.getByLabel('How the main picture is shown').selectOption('contain');const video=page.locator('.site-media:has(input[accept^="video"])');await video.locator('input[type=file]').setInputFiles({name:'v.mp4',mimeType:'video/mp4',buffer:mp4});await page.waitForFunction(()=>document.querySelector('.site-media:has(input[accept^="video"]) .site-link').value.endsWith('.mp4')&&!document.querySelector('.site-upload.is-busy'))}
+ };
+ const typeTexts=async name=>{
   const areas=page.locator('.site-fields textarea');
   for(let index=0;index<await areas.count();index++){const area=areas.nth(index);const value=await area.inputValue();if(!value||/^(https?:|\+|[A-Z]{2}\d\d )|@/.test(value))continue;const mark=`Zq${texts++}x`;await area.fill(mark);marks.push([name,await area.evaluate(node=>node.closest('label').firstChild.textContent),mark]);}
+ };
+ for(const name of partNames){
+  await page.locator('.site-part',{has:page.locator('strong',{hasText:new RegExp(`^${name}$`)})}).click();
+  await page.locator('.site-part-head').waitFor();
+  await uploadPictures();
+  if(name==='Articles'){
+   // Articles are edited topic by topic: open each topic, and the articles without one.
+   const topics=await page.locator('.site-topic').count();
+   for(let index=0;index<=topics;index++){
+    const card=index<topics?page.locator('.site-topic').nth(index):page.getByRole('button',{name:/^Articles without a topic/});
+    if(!await card.count())continue;
+    await card.click();await uploadPictures();await typeTexts(name);await page.getByRole('button',{name:'All topics',exact:true}).click();
+   }
+   await page.locator('.site-topic').first().click();await page.getByRole('button',{name:/^New article in /}).click();
+   const added=page.locator('.site-list .site-item').last();await added.getByLabel('Title',{exact:true}).fill('Added article');await added.locator('input[type=file]').first().setInputFiles({name:'n.png',mimeType:'image/png',buffer:png});await page.waitForFunction(()=>document.querySelector('.site-list .site-item:last-of-type .site-media-frame img'));
+   await page.getByRole('button',{name:'All topics',exact:true}).click();
+  }
+  if(name==='Header video and picture'){await page.getByLabel('Video source').selectOption('mp4');await page.getByLabel('How the main picture is shown').selectOption('contain');const video=page.locator('.site-media:has(input[accept^="video"])');await video.locator('input[type=file]').setInputFiles({name:'v.mp4',mimeType:'video/mp4',buffer:mp4});await page.waitForFunction(()=>document.querySelector('.site-media:has(input[accept^="video"]) .site-link').value.endsWith('.mp4')&&!document.querySelector('.site-upload.is-busy'))}
+  await typeTexts(name);
   await page.getByRole('link',{name:'All parts of the website'}).click();
  }
  await page.getByRole('link',{name:'Events',exact:true}).click();await page.getByRole('link',{name:'Page texts and visibility'}).click();
