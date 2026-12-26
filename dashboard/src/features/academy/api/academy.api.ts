@@ -23,7 +23,11 @@ export type AcademyStudent = {
   user?: { id: string; fullName: string; email: string } | null
 }
 
-export type AcademyTranslation = { locale: 'en' | 'ar' | 'de'; title: string; shortDescription?: string; description?: string; supportingText?: string }
+export type AcademyTranslation = {
+  locale: 'en' | 'ar' | 'de'; title: string; shortDescription?: string; description?: string; supportingText?: string
+  // Course marketing, shown on the course screen of the app.
+  duration?: string; schedule?: string; format?: string; outcomes?: string[]; steps?: string[]
+}
 
 export type AcademyCourse = {
   id: string
@@ -35,6 +39,8 @@ export type AcademyCourse = {
   status: 'draft' | 'published' | 'archived'
   translations: AcademyTranslation[]
   coverImage?: string | null
+  promoVideoUrl?: string | null
+  registrationUrl?: string | null
 }
 export type AcademyCourseRow = AcademyCourse & { lessonCount: number; publishedLessonCount: number; createdAt: string | null; updatedAt: string | null }
 export type AcademyLesson = { id: string; courseId: string; slug: string; displayOrder: number; status: AcademyCourse['status']; translations: AcademyTranslation[]; videoUrl?: string | null; attachments: string[] }

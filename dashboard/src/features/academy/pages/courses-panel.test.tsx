@@ -71,4 +71,29 @@ describe('CoursesPanel', () => {
     await waitFor(() => expect(academyApi.createCourse).toHaveBeenCalledWith(expect.objectContaining({ programId: 'p1', slug: 'new-testament-part-1', status: 'draft' })))
     expect(await screen.findByText('No lessons yet')).toBeInTheDocument()
   })
+
+  it('saves the course promo, details and registration link', async () => {
+    const user = userEvent.setup()
+    vi.mocked(academyApi.updateCourse).mockResolvedValue(undefined)
+    renderPanel()
+    await user.click(await screen.findByRole('button', { name: 'Greek' }))
+    await user.type(screen.getByLabelText(/^Duration/), '8 weeks')
+    await user.type(screen.getByLabelText(/^What students will learn/), 'Read the alphabet{Enter}{Enter}Translate short verses')
+    await user.type(screen.getByLabelText(/^Registration link/), 'https://forms.example.org/greek')
+    await user.click(screen.getByRole('button', { name: 'Save course' }))
+    await waitFor(() => expect(academyApi.updateCourse).toHaveBeenCalled())
+    const saved = vi.mocked(academyApi.updateCourse).mock.calls[0][0]
+    expect(saved.registrationUrl).toBe('https://forms.example.org/greek')
+    const english = saved.translations.find((item) => item.locale === 'en')!
+    expect(english.duration).toBe('8 weeks')
+    expect(english.outcomes).toEqual(['Read the alphabet', 'Translate short verses'])
+  })
+
+  it('opens a course saved before the marketing fields existed', async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    await user.click(await screen.findByRole('button', { name: 'Greek' }))
+    expect(screen.getByLabelText(/^Duration/)).toHaveValue('')
+    expect(screen.getByLabelText(/^Registration link/)).toHaveValue('')
+  })
 })

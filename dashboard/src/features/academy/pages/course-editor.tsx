@@ -43,13 +43,31 @@ function TranslationFields({ values, language, onLanguage, onChange, errors, les
   const current = values.find((item) => item.locale === language)!
   const update = (key: keyof AcademyTranslation) => (event: { target: { value: string } }) =>
     onChange(values.map((item) => item.locale === language ? { ...item, [key]: event.target.value } : item))
+  // Empty lines stay while typing and are dropped when the course is saved.
+  const updateLines = (key: 'outcomes' | 'steps') => (event: { target: { value: string } }) =>
+    onChange(values.map((item) => item.locale === language ? { ...item, [key]: event.target.value.split('\n') } : item))
   return <div className="course-texts">
     <LanguageTabs value={language} onChange={onLanguage} missing={(value) => !values.find((item) => item.locale === value)?.title.trim()} />
     <label className="form-field"><span>{t('title')} · {t(language)} *</span><input dir="auto" maxLength={200} aria-invalid={Boolean(errors[language])} value={current.title} onChange={update('title')} /><FieldError error={errors[language]} /></label>
     {!lesson && <label className="form-field"><span>{t('shortDescription')}</span><input dir="auto" maxLength={500} value={current.shortDescription ?? ''} onChange={update('shortDescription')} /></label>}
     <label className="form-field"><span>{t('description')}</span><textarea dir="auto" rows={4} maxLength={8000} value={current.description ?? ''} onChange={update('description')} /></label>
+    {!lesson && <>
+      <div className="academy-review-fields">
+        <label className="form-field"><span>{t('courseDuration')}</span><input dir="auto" maxLength={200} value={current.duration ?? ''} onChange={update('duration')} /></label>
+        <label className="form-field"><span>{t('courseSchedule')}</span><input dir="auto" maxLength={200} value={current.schedule ?? ''} onChange={update('schedule')} /></label>
+        <label className="form-field"><span>{t('courseFormat')}</span><input dir="auto" maxLength={200} value={current.format ?? ''} onChange={update('format')} /><small className="field-hint">{t('courseFormatHint')}</small></label>
+      </div>
+      <label className="form-field"><span>{t('courseOutcomes')}</span><textarea dir="auto" rows={4} value={(current.outcomes ?? []).join('\n')} onChange={updateLines('outcomes')} /><small className="field-hint">{t('onePerLine')}</small></label>
+      <label className="form-field"><span>{t('courseSteps')}</span><textarea dir="auto" rows={4} value={(current.steps ?? []).join('\n')} onChange={updateLines('steps')} /><small className="field-hint">{t('onePerLine')}</small></label>
+    </>}
     {lesson && <label className="form-field"><span>{t('lessonText')}</span><textarea dir="auto" rows={10} maxLength={20000} value={current.supportingText ?? ''} onChange={update('supportingText')} /></label>}
   </div>
+}
+
+/** The points and steps keep empty lines while being typed; saving drops them. */
+function withoutEmptyLines(course: AcademyCourse): AcademyCourse {
+  const clean = (lines?: string[]) => lines?.map((line) => line.trim()).filter(Boolean)
+  return { ...course, translations: course.translations.map((item) => ({ ...item, outcomes: clean(item.outcomes), steps: clean(item.steps) })) }
 }
 
 function StatusField({ value, onChange }: { value: AcademyCourse['status']; onChange: (value: AcademyCourse['status']) => void }) {
@@ -181,9 +199,12 @@ export function CourseEditor({ course, programs, onCreated, onClose }: { course?
   const fileInput = useRef<HTMLInputElement>(null)
   const tracks = useQuery({ queryKey: ['academy', 'tracks'], queryFn: academyApi.listTracks })
   const programTracks = tracks.data?.filter((track) => track.programId === draft.programId) ?? []
+  const promoInput = useRef<HTMLInputElement>(null)
+  const uploadPromo = useMutation({ mutationFn: academyApi.uploadCover, onSuccess: (promoVideoUrl) => setDraft((current) => ({ ...current, promoVideoUrl })), onError: (error) => toast.error(t('videoFailed'), { description: getApiErrorDetail(error) }) })
   const upload = useMutation({ mutationFn: academyApi.uploadCover, onSuccess: (coverImage) => setDraft((current) => ({ ...current, coverImage })), onError: (error) => toast.error(t('imageFailed'), { description: getApiErrorDetail(error) }) })
   const save = useMutation({
-    mutationFn: async (value: AcademyCourse) => {
+    mutationFn: async (draftValue: AcademyCourse) => {
+      const value = withoutEmptyLines(draftValue)
       const { id, ...input } = value
       if (!id) return academyApi.createCourse(input)
       await academyApi.updateCourse(value)
@@ -223,16 +244,28 @@ export function CourseEditor({ course, programs, onCreated, onClose }: { course?
             {draft.coverImage && <Button type="button" variant="secondary" onClick={() => setDraft({ ...draft, coverImage: null })}>{t('removeCover')}</Button>}
           </div></div>
       </div>
+      <div className="site-media">
+        <div className="site-media-frame">{draft.promoVideoUrl && /\.(mp4|mov|webm)(\?|$)/i.test(draft.promoVideoUrl) ? <video src={draft.promoVideoUrl} controls preload="metadata" /> : <ImageOff aria-hidden="true" size={26} />}</div>
+        <div className="site-media-side"><strong>{t('promoVideo')}</strong><small className="field-hint">{t('promoHint')}</small>
+          <div className="filter-bar">
+            <Button type="button" variant="secondary" disabled={uploadPromo.isPending} onClick={() => promoInput.current?.click()}><Upload aria-hidden="true" size={16} />{t(uploadPromo.isPending ? 'uploading' : 'changeVideo')}</Button>
+            <input ref={promoInput} hidden type="file" aria-label={t('promoVideo')} accept="video/mp4,video/quicktime,video/webm" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) uploadPromo.mutate(file) }} />
+            {draft.promoVideoUrl && <Button type="button" variant="secondary" onClick={() => setDraft({ ...draft, promoVideoUrl: null })}>{t('removeVideo')}</Button>}
+          </div>
+          <label className="form-field"><span>{t('promoLink')}</span><input type="url" dir="ltr" placeholder="https://" value={draft.promoVideoUrl ?? ''} onChange={(event) => setDraft({ ...draft, promoVideoUrl: event.target.value || null })} /></label>
+        </div>
+      </div>
       <TranslationFields values={draft.translations} language={language} onLanguage={setLanguage} errors={errors} onChange={(translations) => setDraft({ ...draft, translations, slug: course || typed ? draft.slug : toSlug(translations.find((item) => item.locale === 'en')!.title) })} />
       <div className="academy-review-fields">
         <label className="form-field"><span>{t('program')} *</span><select aria-invalid={Boolean(errors.programId)} value={draft.programId} onChange={(event) => setDraft({ ...draft, programId: event.target.value, trackId: null })}><option value="">{t('chooseProgram')}</option>{programs.map((program) => <option key={program.id} value={program.id}>{program.title[locale] || program.title.en}</option>)}</select><FieldError error={errors.programId} /></label>
         {(programTracks.length > 0 || draft.trackId) && <label className="form-field"><span>{t('track')}</span><select value={draft.trackId ?? ''} onChange={(event) => setDraft({ ...draft, trackId: event.target.value || null })}><option value="">{t('noTrack')}</option>{programTracks.map((track) => <option key={track.id} value={track.id}>{track.title[locale] || track.title.en || track.slug}</option>)}</select></label>}
         <label className="form-field"><span>{t('instructor')}</span><input dir="auto" maxLength={150} value={draft.instructorName ?? ''} onChange={(event) => setDraft({ ...draft, instructorName: event.target.value })} /></label>
+        <label className="form-field"><span>{t('registrationLink')}</span><input type="url" dir="ltr" placeholder="https://" maxLength={2048} value={draft.registrationUrl ?? ''} onChange={(event) => setDraft({ ...draft, registrationUrl: event.target.value || null })} /><small className="field-hint">{t('registrationHint')}</small></label>
         <StatusField value={draft.status} onChange={(status) => setDraft({ ...draft, status })} />
         <label className="form-field"><span>{t('order')}</span><input type="number" min={0} step={1} value={draft.displayOrder} onChange={(event) => setDraft({ ...draft, displayOrder: Math.max(0, Math.trunc(Number(event.target.value) || 0)) })} /><small className="field-hint">{t('orderHint')}</small></label>
         <label className="form-field"><span>{t('slug')} *</span><input dir="ltr" maxLength={120} aria-invalid={Boolean(errors.slug)} value={draft.slug} onChange={(event) => { setTyped(true); setDraft({ ...draft, slug: event.target.value }) }} /><FieldError error={errors.slug} /></label>
       </div>
-      <div className="filter-bar"><Button type="submit" disabled={save.isPending || upload.isPending}>{t(course ? 'saveCourse' : 'createCourse')}</Button>{course && dirty && <span className="field-hint">{t('unsaved')}</span>}</div>
+      <div className="filter-bar"><Button type="submit" disabled={save.isPending || upload.isPending || uploadPromo.isPending}>{t(course ? 'saveCourse' : 'createCourse')}</Button>{course && dirty && <span className="field-hint">{t('unsaved')}</span>}</div>
     </form></Card>
     {course ? <LessonsCard courseId={course.id} /> : <p className="field-hint">{t('lessonsAfterSave')}</p>}
   </div>
