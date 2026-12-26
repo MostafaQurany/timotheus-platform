@@ -136,6 +136,35 @@ describe('WebsiteManager', () => {
     expect(screen.getAllByText('ألوهية المسيح', { selector: 'summary span' })).toHaveLength(1)
   })
 
+  it('cannot remove a topic or an article while a picture is uploading', async () => {
+    api.post.mockImplementation((url: string) => url.endsWith('/media') ? new Promise(() => undefined) : Promise.resolve({ data: { data: {} } }))
+    const user = userEvent.setup()
+    open()
+    await user.click(await screen.findByRole('link', { name: /^المقالات/ }))
+    await user.click(screen.getByRole('button', { name: /^من هو يسوع؟/ }))
+    await user.upload(screen.getAllByLabelText(/^تغيير الصورة/)[0], new File(['x'], 'a.png', { type: 'image/png' }))
+    expect(screen.getByRole('button', { name: 'امسح الموضوع ده' })).toBeDisabled()
+    for (const button of screen.getAllByRole('button', { name: /^حذف العنصر/, hidden: true })) expect(button).toBeDisabled()
+  })
+
+  it('says where a moved article went', async () => {
+    const user = userEvent.setup()
+    open()
+    await user.click(await screen.findByRole('link', { name: /^المقالات/ }))
+    await user.click(screen.getByRole('button', { name: /^من هو يسوع؟/ }))
+    await user.selectOptions(screen.getAllByLabelText('الموضوع اللي المقال ده تحته', { selector: 'select' })[0], 'holy-spirit')
+    expect(screen.getByText(/اتنقل المقال لموضوع: الروح القدس/)).toBeInTheDocument()
+  })
+
+  it('keeps the label of articles without a topic editable', async () => {
+    const user = userEvent.setup()
+    open()
+    await user.click(await screen.findByRole('link', { name: /^المقالات/ }))
+    await user.click(screen.getByRole('button', { name: 'الإنجليزية' }))
+    await user.click(screen.getByRole('button', { name: /^مقالات من غير موضوع/ }))
+    expect(screen.getAllByLabelText('التصنيف').length).toBeGreaterThan(0)
+  })
+
   it('changes any picture from the page with all of them', async () => {
     const user = userEvent.setup()
     open()

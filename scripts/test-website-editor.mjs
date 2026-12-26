@@ -26,18 +26,18 @@ try {
  await page.getByRole('link',{name:'Website',exact:true}).click();await page.locator('.site-part').nth(12).waitFor();
  let pictures=0,texts=0;
  const marks=[]; // text typed in each English field
- const uploadPictures=async()=>{
-  await page.evaluate(()=>document.querySelectorAll('.site-fields details.site-item').forEach(item=>{item.open=true}));
-  const inputs=page.locator('.site-media:not(:has(video)) input[type=file][accept^="image"]');
+ const uploadPictures=async(scope='')=>{
+  await page.evaluate(scope=>document.querySelectorAll(`${scope} .site-fields details.site-item`).forEach(item=>{item.open=true}),scope);
+  const inputs=page.locator(`${scope} .site-media:not(:has(video)) input[type=file][accept^="image"]`);
   for(let index=0;index<await inputs.count();index++){
-   const before=await page.locator('.site-media:has(input[accept^="image"]) .site-link').nth(index).inputValue();
+   const before=await page.locator(`${scope} .site-media:has(input[accept^="image"]) .site-link`).nth(index).inputValue();
    await inputs.nth(index).setInputFiles({name:`p${pictures}.png`,mimeType:'image/png',buffer:png});
-   await page.waitForFunction(([at,old])=>{const link=document.querySelectorAll('.site-media:has(input[accept^="image"]) .site-link')[at];return link.value!==old&&!document.querySelector('.site-upload.is-busy')},[index,before]);
+   await page.waitForFunction(([at,old,scope])=>{const link=document.querySelectorAll(`${scope} .site-media:has(input[accept^="image"]) .site-link`)[at];return link.value!==old&&!document.querySelector('.site-upload.is-busy')},[index,before,scope]);
    pictures++;
   }
  };
- const typeTexts=async name=>{
-  const areas=page.locator('.site-fields textarea');
+ const typeTexts=async(name,scope='')=>{
+  const areas=page.locator(`${scope} .site-fields textarea`);
   for(let index=0;index<await areas.count();index++){const area=areas.nth(index);const value=await area.inputValue();if(!value||/^(https?:|\+|[A-Z]{2}\d\d )|@/.test(value))continue;const mark=`Zq${texts++}x`;await area.fill(mark);marks.push([name,await area.evaluate(node=>node.closest('label').firstChild.textContent),mark]);}
  };
  for(const name of partNames){
@@ -50,7 +50,7 @@ try {
    for(let index=0;index<=topics;index++){
     const card=index<topics?page.locator('.site-topic').nth(index):page.getByRole('button',{name:/^Articles without a topic/});
     if(!await card.count())continue;
-    await card.click();await uploadPictures();await typeTexts(name);await page.getByRole('button',{name:'All topics',exact:true}).click();
+    await card.click();await uploadPictures('.site-articles');await typeTexts(name,'.site-articles');await page.getByRole('button',{name:'All topics',exact:true}).click();
    }
    await page.locator('.site-topic').first().click();await page.getByRole('button',{name:/^New article in /}).click();
    const added=page.locator('.site-list .site-item').last();await added.getByLabel('Title',{exact:true}).fill('Added article');await added.locator('input[type=file]').first().setInputFiles({name:'n.png',mimeType:'image/png',buffer:png});await page.waitForFunction(()=>document.querySelector('.site-list .site-item:last-of-type .site-media-frame img'));

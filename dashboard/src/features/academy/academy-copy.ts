@@ -119,6 +119,7 @@ const copy = {
   noTopicArticles: ['Articles without a topic', 'مقالات من غير موضوع', 'Artikel ohne Thema'],
   noTopicHelp: ['These articles are not under any topic yet. Choose a topic for each one so visitors can find it.', 'المقالات دي مش تحت أي موضوع لسه. اختار لكل واحد موضوعه عشان الزائر يلاقيه.', 'Diese Artikel gehören noch zu keinem Thema. Wählen Sie für jeden ein Thema, damit Besucher ihn finden.'],
   untitled: ['Untitled', 'من غير عنوان', 'Ohne Titel'],
+  movedTo: ['The article moved to the topic:', 'اتنقل المقال لموضوع:', 'Der Artikel ist jetzt im Thema:'],
   steps: ['Steps', 'الخطوات', 'Schritte'],
   allPictures: ['All pictures', 'كل صور الموقع', 'Alle Bilder'],
   allPicturesHint: ['Every picture of the website on one page', 'كل صور الموقع في صفحة واحدة', 'Alle Bilder der Website auf einer Seite'],

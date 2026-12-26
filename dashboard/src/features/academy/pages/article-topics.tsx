@@ -1,11 +1,12 @@
 import { ImageOff, Plus, Trash2 } from 'lucide-react'
+import { useIsMutating } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '../../../components/ui/button'
 import { useAcademyCopy } from '../academy-copy'
 import { articlesIn, removeTopic, topicsOf } from '../article-topics'
 import { getIn, type Path } from '../website-parts'
-import { ObjectFields, type EditorProps } from './website-fields'
+import { ObjectFields, uploadKey, type EditorProps } from './website-fields'
 
 type Item = Record<string, unknown>
 type Props = EditorProps & { articleTemplate: Item; topicTemplate: Item }
@@ -23,9 +24,13 @@ export function ArticlesByTopic({ articleTemplate, topicTemplate, ...editor }: P
   const { draft, language, set } = editor
   const [search, setSearch] = useSearchParams()
   const [opened, setOpened] = useState(-1)
+  const [moved, setMoved] = useState('')
+  // A picture that finishes uploading is written to the place it started in; removing items meanwhile would shift that place.
+  const uploading = useIsMutating({ mutationKey: uploadKey }) > 0
   const selected = search.get(param)
   const select = (value: string | null) => {
     setOpened(-1)
+    setMoved('')
     setSearch(previous => { const next = new URLSearchParams(previous); if (value === null) next.delete(param); else next.set(param, value); return next })
   }
   const topics = topicsOf(draft)
@@ -41,7 +46,7 @@ export function ArticlesByTopic({ articleTemplate, topicTemplate, ...editor }: P
       set(['articleTopics'], [...topics, { id, ...structuredClone(topicTemplate) }])
       select(id)
     }
-    return <section className="site-fields">
+    return <section className="site-fields site-articles">
       <p className="site-hint">{t('topicsHelp')}</p>
       <div className="site-parts">
         {topics.map(item => <button type="button" className="site-part site-topic" key={String(item.id)} onClick={() => select(String(item.id))}>
@@ -61,16 +66,17 @@ export function ArticlesByTopic({ articleTemplate, topicTemplate, ...editor }: P
     set(articlesPath, [...allArticles, { id: globalThis.crypto.randomUUID(), ...structuredClone(articleTemplate), topicId: topic ? String(topic.id) : '' }])
     setOpened(allArticles.length)
   }
-  return <section className="site-fields">
+  return <section className="site-fields site-articles">
     <div><Button type="button" variant="secondary" onClick={() => select(null)}>{t('allTopics')}</Button></div>
     <h4 className="site-heading" dir="auto">{name}</h4>
     {topic ? <>
       <p className="site-hint">{t('topicDetailsHelp')}</p>
       <ObjectFields {...editor} path={['articleTopics', topicIndex]} value={{ ...topicTemplate, ...topic }} />
-      <div><Button type="button" variant="secondary" onClick={() => { if (window.confirm(t('removeTopicConfirm'))) { set([], removeTopic(draft, String(topic.id))); select(null) } }}><Trash2 aria-hidden="true" size={15} />{t('removeTopic')}</Button></div>
+      <div><Button type="button" variant="secondary" disabled={uploading} onClick={() => { if (window.confirm(t('removeTopicConfirm'))) { set([], removeTopic(draft, String(topic.id))); select(null) } }}><Trash2 aria-hidden="true" size={15} />{t('removeTopic')}</Button></div>
       <h4 className="site-heading" dir="auto">{t('articlesOfTopic')} {name} <small>({articles.length})</small></h4>
       <p className="site-hint">{t('articlesHelp')}</p>
     </> : <p className="site-hint">{t('noTopicHelp')}</p>}
+    {moved && <p className="site-hint" role="status">{moved}</p>}
     <section className="site-list">
       {articles.map(({ article, index }) => {
         const path = [...articlesPath, index]
@@ -78,12 +84,12 @@ export function ArticlesByTopic({ articleTemplate, topicTemplate, ...editor }: P
         return <details className="site-item" key={String(article.id ?? index)} open={index === opened || undefined}>
           <summary>{picture && <img src={picture} alt="" loading="lazy" />}<span dir="auto">{String(article.title || '') || t('untitled')}</span></summary>
           <div className="site-fields">
-            <ObjectFields {...editor} path={path} value={without({ ...articleTemplate, ...article }, ['category', 'topicId'])} />
-            <label className="form-field">{t('moveTo')}<select value={topics.some(item => item.id === article.topicId) ? String(article.topicId) : ''} onChange={event => set([...path, 'topicId'], event.target.value)}>
+            <ObjectFields {...editor} path={path} value={without({ ...articleTemplate, ...article }, topics.some(item => item.id === article.topicId) ? ['category', 'topicId'] : ['topicId'])} />
+            <label className="form-field">{t('moveTo')}<select value={topics.some(item => item.id === article.topicId) ? String(article.topicId) : ''} onChange={event => { const target = topics.find(item => item.id === event.target.value); set([...path, 'topicId'], event.target.value); setMoved(`${t('movedTo')} ${target ? topicTitle(target, language) || t('untitled') : t('noTopic')}`) }}>
               <option value="">{t('noTopic')}</option>
               {topics.map(item => <option key={String(item.id)} value={String(item.id)}>{topicTitle(item, language) || t('untitled')}</option>)}
             </select></label>
-            <div><Button type="button" variant="secondary" onClick={() => { if (window.confirm(t('removeConfirm'))) set(articlesPath, allArticles.filter((_, position) => position !== index)) }}><Trash2 aria-hidden="true" size={15} />{t('remove')}</Button></div>
+            <div><Button type="button" variant="secondary" disabled={uploading} onClick={() => { if (window.confirm(t('removeConfirm'))) set(articlesPath, allArticles.filter((_, position) => position !== index)) }}><Trash2 aria-hidden="true" size={15} />{t('remove')}</Button></div>
           </div>
         </details>
       })}
