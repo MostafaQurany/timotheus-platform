@@ -206,7 +206,7 @@ const baseMessages = {
     homePromoThumbnailUploaded: 'Cover image uploaded.',
   },
   ar: {
-    brandName: 'أصدقاء تيموثاوس',
+    brandName: 'أكاديمية تيموثاوس',
     languageButton: 'English',
     foundationLabel: 'لوحة التحكم · التأسيس',
     heading: 'رؤية واضحة لما سنبنيه.',
@@ -222,7 +222,7 @@ const baseMessages = {
     notFoundDescription: 'تعذّر العثور على صفحة لوحة التحكم المطلوبة.',
     backToStart: 'العودة إلى حالة المشروع',
     loginTitle: 'مرحبًا بعودتك',
-    loginDescription: 'سجّل الدخول لإدارة مجتمع أصدقاء تيموثاوس.',
+    loginDescription: 'سجّل الدخول لإدارة مجتمع أكاديمية تيموثاوس.',
     emailLabel: 'البريد الإلكتروني',
     passwordLabel: 'كلمة المرور',
     loginAction: 'تسجيل الدخول',
