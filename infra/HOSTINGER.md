@@ -41,6 +41,10 @@ Before deploying, add the variables from [`hostinger.backend.env.example`](hosti
 
 If the site does not start, check that the deployed `hbuilds/current/nodejs` folder contains `main.js`, `dashboard/` and `academy-web/` (either directly or inside `dist/`), then read `console.log` there.
 
+Upload only `release/timotheus-hostinger.zip`. A ZIP of the source code (for example the one GitHub offers) builds without an error, but it has no website or dashboard, and the whole site stops with `Cannot find module 'next'`.
+
+`FIXED_ADMIN_PASSWORD` (optional, 12+ characters) is the password of the `tma@gmail.com` super administrator. While it is set, every start restores that login. Keep it in hPanel only: the repository is public.
+
 ## 3. Initialize an administrator
 
 The first administrator is created once, from the command line, after the API has started and applied its migrations. The API itself never creates an administrator from environment variables.

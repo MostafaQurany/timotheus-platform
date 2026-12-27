@@ -27,7 +27,7 @@ try {
  let pictures=0,texts=0;
  const marks=[]; // text typed in each English field
  const uploadPictures=async(scope='')=>{
-  await page.evaluate(scope=>document.querySelectorAll(`${scope} .site-fields details.site-item`).forEach(item=>{item.open=true}),scope);
+  await page.evaluate(scope=>document.querySelectorAll(`${scope||".site-fields"} details.site-item`).forEach(item=>{item.open=true}),scope);
   const inputs=page.locator(`${scope} .site-media:not(:has(video)) input[type=file][accept^="image"]`);
   for(let index=0;index<await inputs.count();index++){
    const before=await page.locator(`${scope} .site-media:has(input[accept^="image"]) .site-link`).nth(index).inputValue();
@@ -50,7 +50,7 @@ try {
    for(let index=0;index<=topics;index++){
     const card=index<topics?page.locator('.site-topic').nth(index):page.getByRole('button',{name:/^Articles without a topic/});
     if(!await card.count())continue;
-    await card.click();await uploadPictures('.site-articles');await typeTexts(name,'.site-articles');await page.getByRole('button',{name:'All topics',exact:true}).click();
+    await card.click();await page.getByRole('button',{name:'All topics',exact:true}).waitFor();await uploadPictures('.site-articles');await typeTexts(name,'.site-articles');await page.getByRole('button',{name:'All topics',exact:true}).click();await page.locator('.site-topic').first().waitFor();
    }
    await page.locator('.site-topic').first().click();await page.getByRole('button',{name:/^New article in /}).click();
    const added=page.locator('.site-list .site-item').last();await added.getByLabel('Title',{exact:true}).fill('Added article');await added.locator('input[type=file]').first().setInputFiles({name:'n.png',mimeType:'image/png',buffer:png});await page.waitForFunction(()=>document.querySelector('.site-list .site-item:last-of-type .site-media-frame img'));
