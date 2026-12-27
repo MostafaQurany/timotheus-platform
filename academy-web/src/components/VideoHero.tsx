@@ -17,12 +17,6 @@ function youtubeId(value: string) {
   } catch { return '' }
 }
 
-const soundLabels = {
-  ar: { on: 'تشغيل الصوت', off: 'كتم الصوت' },
-  en: { on: 'Turn sound on', off: 'Mute' },
-  de: { on: 'Ton einschalten', off: 'Stumm' },
-} as const
-
 export default function VideoHero({ config, language }: { config: HeroVideoConfig; language: Language }) {
   const copy = getLocalizedCopy(config, config.translations, language)
   const id = youtubeId(config.youtubeUrl)
@@ -31,7 +25,6 @@ export default function VideoHero({ config, language }: { config: HeroVideoConfi
   const section = useRef<HTMLElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
-  const [muted, setMuted] = useState(true)
   // The video runs only while the tab is open and the header is on screen, so it costs nothing otherwise.
   const [active, setActive] = useState(true)
 
@@ -59,17 +52,9 @@ export default function VideoHero({ config, language }: { config: HeroVideoConfi
     }
   }, [active, mp4, youtube])
 
-  const toggleSound = () => {
-    const next = !muted
-    setMuted(next)
-    if (mp4 && video.current) video.current.muted = next
-    else frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: next ? 'mute' : 'unMute', args: [] }), youtubeOrigin)
-  }
-
   // The whole picture is shown over a blurred copy of itself, so no empty bars appear.
   const whole = config.posterFit === 'contain' && Boolean(config.posterUrl)
   const headline = copy.headline.replace(/\.{3}/g, '…')
-  const labels = soundLabels[language] ?? soundLabels.en
   return (
     <section id="top" ref={section} className="academy-hero">
       {/* The page keeps its heading for search engines and screen readers; only the media is drawn. */}
@@ -79,10 +64,6 @@ export default function VideoHero({ config, language }: { config: HeroVideoConfi
         <img src={config.posterUrl || '/images/hero-journey.jpg'} alt="" className={`academy-hero-image${whole ? ' academy-hero-image-whole' : ''}`} fetchPriority="high" onError={event => { if (!event.currentTarget.src.endsWith('/images/hero-journey.jpg')) event.currentTarget.src='/images/hero-journey.jpg' }}/>
         {mp4 && <video ref={video} src={config.mp4Url} poster={config.posterUrl || undefined} autoPlay muted loop playsInline preload="metadata" aria-label={headline} className="academy-hero-video"/>}
         {youtube && <iframe ref={frame} title={headline} src={`${youtubeOrigin}/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&playsinline=1&rel=0&enablejsapi=1`} allow="autoplay; encrypted-media; picture-in-picture" className="academy-hero-video academy-hero-embed" referrerPolicy="strict-origin-when-cross-origin" tabIndex={-1}/>}
-        {(mp4 || youtube) && <button className="academy-media-control" type="button" onClick={toggleSound} aria-pressed={!muted}>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>{muted ? <path d="m17 9 5 6m0-6-5 6"/> : <path d="M17 8a5 5 0 0 1 0 8m2.5-10.5a8.5 8.5 0 0 1 0 13"/>}</svg>
-          {muted ? labels.on : labels.off}
-        </button>}
       </div>
     </section>
   )
