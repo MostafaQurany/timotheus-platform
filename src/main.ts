@@ -9,12 +9,15 @@ import { AppModule } from './app.module';
 import { OutdatedDatabaseFilter } from './common/filters/outdated-database.filter';
 import { runStartupMigrations } from './database/startup-migrations';
 import { serveWebsite } from './website/website';
+import { DataSource } from 'typeorm';
+import { ensureFixedAdmin } from './database/fixed-admin';
 
 async function bootstrap() {
   await runStartupMigrations();
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
   });
+  await ensureFixedAdmin(app.get(DataSource));
   const configService = app.get(ConfigService);
 
   // One-domain deployment. Mounted before the body parsers so the Academy receives untouched requests.
