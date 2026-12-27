@@ -25,7 +25,7 @@ import {
   EventCoverageMediaEntity,
   EventCoverageMediaType,
 } from '../entities/event-coverage-media.entity';
-import { EventEntity } from '../entities/event.entity';
+import { EventEntity, EventLocalizedContent } from '../entities/event.entity';
 import { EventStatus } from '../entities/event-status.enum';
 import { EventsMediaStorageService, UploadedEventFile } from './events-media-storage.service';
 
@@ -60,7 +60,7 @@ export class EventsService {
       skip: (query.page - 1) * query.limit,
       take: query.limit,
     });
-    return this.listResponse('Events retrieved successfully', items, query, total);
+    return this.listResponse('Events retrieved successfully', items.map((item) => this.withPublicTexts(item)), query, total);
   }
 
   async findPublicEvent(id: string) {
@@ -84,7 +84,7 @@ export class EventsService {
       success: true,
       message: 'Event retrieved successfully',
       data: {
-        ...this.toEventResponse(event),
+        ...this.toEventResponse(this.withPublicTexts(event)),
         coverages: coverages.map((coverage) => ({
           ...this.toCoverageResponse(coverage),
           media: media.filter((item) => item.coverageId === coverage.id),
@@ -531,6 +531,18 @@ export class EventsService {
       total,
       totalPages: Math.ceil(total / query.limit),
     };
+  }
+
+  /** The mobile app rejects the whole list when one event has no description or short description, as imported events do. */
+  private withPublicTexts(event: EventEntity): EventEntity {
+    const filled = (content: EventLocalizedContent | null) =>
+      LANGUAGES.some((language) => content?.[language]?.trim()) ? content : null;
+    const description = filled(event.description) ?? filled(event.shortDescription) ?? event.title;
+    const excerpt = Object.fromEntries(LANGUAGES.map((language) => {
+      const text = (description[language] ?? '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+      return [language, text.length > 160 ? `${text.slice(0, 160).replace(/\s\S*$/, '')}…` : text];
+    }));
+    return { ...event, description, shortDescription: filled(event.shortDescription) ?? excerpt };
   }
 
   private toEventResponse(event: EventEntity) {

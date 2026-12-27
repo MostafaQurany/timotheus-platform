@@ -112,6 +112,25 @@ describe('EventsService', () => {
     expect(options.order.startAt).toBe('DESC');
   });
 
+  it('gives the app a short description for events imported without one', async () => {
+    const title = { en: 'Title', ar: 'العنوان', de: 'Titel' };
+    const long = `**Start** your\n\njourney ${'with us '.repeat(40)}`;
+    const written = { en: 'Written', ar: 'مكتوب', de: 'Kurz' };
+    events.findAndCount.mockResolvedValue([[
+      { id: 'imported', title, description: { en: long, ar: 'وصف', de: 'Text' }, shortDescription: null },
+      { id: 'bare', title, description: null, shortDescription: { en: ' ', ar: '', de: '' } },
+      { id: 'complete', title, description: { en: 'Text' }, shortDescription: written },
+    ], 3]);
+
+    const [imported, bare, complete] = (await service.findPublicEvents({ page: 1, limit: 10, type: 'all', lang: 'en' })).data.items;
+    expect(imported.shortDescription?.en).toMatch(/^Start your journey with us .*…$/);
+    expect(imported.shortDescription?.en?.length).toBeLessThanOrEqual(161);
+    expect(imported.shortDescription?.ar).toBe('وصف');
+    expect(imported.description?.en).toBe(long);
+    expect(bare).toMatchObject({ description: title, shortDescription: title });
+    expect(complete.shortDescription).toBe(written);
+  });
+
   it('lists one channel plus events hidden everywhere', async () => {
     events.findAndCount.mockResolvedValue([[], 0]);
 
