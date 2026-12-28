@@ -1,15 +1,17 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { UserLanguage } from '../../../common/enums/user-language.enum';
 import { AccountStatus, UserRole } from '../../../common/enums/roles.enum';
 import { UserPreferencesEntity } from '../entities/user-preferences.entity';
 import { UserEntity } from '../entities/user.entity';
+import { PasswordService } from '../../authentication/services/password.service';
 import { UsersService } from './users.service';
 import { UserAvatarStorageService } from './user-avatar-storage.service';
 
 describe('UsersService', () => {
   let service: UsersService;
   let userRepository: {
+    findOne: jest.Mock;
     findOneBy: jest.Mock;
     save: jest.Mock;
     manager: { transaction: jest.Mock };
@@ -24,8 +26,11 @@ describe('UsersService', () => {
     remove: jest.Mock;
   };
 
+  const passwordService = { verifyPassword: jest.fn(async (_hash: string, password: string) => password === 'right') };
+
   beforeEach(() => {
     userRepository = {
+      findOne: jest.fn(),
       findOneBy: jest.fn(),
       save: jest.fn(),
       manager: {
@@ -47,6 +52,7 @@ describe('UsersService', () => {
       userRepository as unknown as Repository<UserEntity>,
       preferencesRepository as unknown as Repository<UserPreferencesEntity>,
       avatarStorage as unknown as UserAvatarStorageService,
+      passwordService as unknown as PasswordService,
     );
   });
 
@@ -202,5 +208,37 @@ describe('UsersService', () => {
       service.deactivateMyAccount('user-id'),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(userRepository.manager.transaction).not.toHaveBeenCalled();
+  });
+
+  describe('permanent deletion', () => {
+    const student = { id: 'user-id', role: UserRole.STUDENT, passwordHash: 'hash', avatarUrl: 'https://x.test/uploads/avatars/a.jpg' } as UserEntity;
+    let manager: { query: jest.Mock; delete: jest.Mock };
+
+    beforeEach(() => {
+      manager = { query: jest.fn(), delete: jest.fn() };
+      userRepository.manager.transaction.mockImplementation((callback) => callback(manager));
+    });
+
+    it('removes the account, the data without a foreign key and the picture', async () => {
+      userRepository.findOne.mockResolvedValue(student);
+
+      await expect(service.deleteMyAccount('user-id', 'right')).resolves.toEqual({ deleted: true });
+      expect(userRepository.findOne.mock.calls[0][0].select.passwordHash).toBe(true);
+      const statements = manager.query.mock.calls.map(([sql]) => sql).join('\n');
+      for (const table of ['ai_conversations', 'ai_whatsapp_contacts', 'ai_usage_logs', 'academy_legacy_accounts']) {
+        expect(statements).toContain(`DELETE FROM ${table}`);
+      }
+      expect(manager.delete).toHaveBeenCalledWith(UserEntity, { id: 'user-id' });
+      expect(avatarStorage.remove).toHaveBeenCalledWith(student.avatarUrl);
+    });
+
+    it('deletes nothing when the password is wrong or the account is an administrator', async () => {
+      userRepository.findOne.mockResolvedValue(student);
+      await expect(service.deleteMyAccount('user-id', 'wrong')).rejects.toBeInstanceOf(BadRequestException);
+      userRepository.findOne.mockResolvedValue({ ...student, role: UserRole.SUPER_ADMIN });
+      await expect(service.deleteMyAccount('user-id', 'right')).rejects.toBeInstanceOf(ForbiddenException);
+      expect(userRepository.manager.transaction).not.toHaveBeenCalled();
+      expect(avatarStorage.remove).not.toHaveBeenCalled();
+    });
   });
 });

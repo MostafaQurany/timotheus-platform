@@ -15,6 +15,7 @@ import BottomWave from '@/components/BottomWave'
 import OpenHeavensView from '@/components/OpenHeavensView'
 import EventsView from '@/components/EventsView'
 import { getArticleTopicCopy, getLocalizedCopy } from '@/types/cms'
+import { legalPages, legalTexts } from './legal-texts'
 import type {
   ArticleTopic,
   ContactInfo,
@@ -2543,6 +2544,13 @@ export default function App({ initialContent = null, initialLanguage = 'en', pre
         <p className="mx-auto max-w-7xl border-t border-ink/10 px-5 py-3 text-center text-xs font-medium text-ink/55">
           {copy?.footer ?? `© ${new Date().getFullYear()} أكاديمية تيموثاوس الإرسالية — لخدمة الكنائس العربية في أوروبا.`}
         </p>
+        <nav className="flex flex-wrap justify-center gap-x-6 px-5 pb-4 text-sm font-semibold text-ink/70">
+          {legalPages.map((page) => (
+            <a key={page} href={`/${page}?lang=${language}`} className="py-2 transition-colors hover:text-gold">
+              {legalTexts[page][language].title}
+            </a>
+          ))}
+        </nav>
         {/* Bottom Sweeping Navy & Gold S-Wave matching Reference Mockups 2, 3 & 4 */}
 
       </footer>

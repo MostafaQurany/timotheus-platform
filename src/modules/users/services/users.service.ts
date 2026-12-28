@@ -1,11 +1,14 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { AccountStatus, UserRole } from '../../../common/enums/roles.enum';
+import { PasswordService } from '../../authentication/services/password.service';
 import { SessionEntity } from '../entities/session.entity';
 import { UserEntity } from '../entities/user.entity';
 import { UserPreferencesEntity } from '../entities/user-preferences.entity';
@@ -15,12 +18,15 @@ import { UserAvatarStorageService } from './user-avatar-storage.service';
 
 @Injectable()
 export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
+
   constructor(
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
     @InjectRepository(UserPreferencesEntity)
     private readonly preferencesRepository: Repository<UserPreferencesEntity>,
     private readonly avatarStorage: UserAvatarStorageService,
+    private readonly passwordService: PasswordService,
   ) {}
 
   async getMyProfile(userId: string) {
@@ -94,6 +100,43 @@ export class UsersService {
     });
 
     return { status: AccountStatus.DISABLED };
+  }
+
+  /** Erases the account for good. Everything that references users with ON DELETE CASCADE goes with it. */
+  async deleteMyAccount(userId: string, password: string) {
+    // The password hash is left out of normal reads of a user.
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      select: { id: true, role: true, avatarUrl: true, passwordHash: true },
+    });
+    if (!user) throw new NotFoundException('User profile was not found');
+    if ([UserRole.ADMIN, UserRole.SUPER_ADMIN].includes(user.role)) {
+      throw new ForbiddenException('Administrators cannot delete their account');
+    }
+    if (!(await this.passwordService.verifyPassword(user.passwordHash, password))) {
+      throw new BadRequestException('The password is not correct');
+    }
+
+    await this.userRepository.manager.transaction(async (manager) => {
+      // These tables have no foreign key to users.
+      await manager.query(
+        `DELETE FROM ai_conversations WHERE user_id = ? OR (channel = 'WHATSAPP' AND external_identifier IN
+          (SELECT contact_identifier FROM ai_whatsapp_contacts WHERE linked_user_id = ?))`,
+        [userId, userId],
+      );
+      await manager.query('DELETE FROM ai_whatsapp_contacts WHERE linked_user_id = ?', [userId]);
+      await manager.query('DELETE FROM ai_usage_logs WHERE user_id = ?', [userId]);
+      // This one would only lose its link to the user and keep the email address.
+      await manager.query('DELETE FROM academy_legacy_accounts WHERE user_id = ?', [userId]);
+      await manager.delete(UserEntity, { id: userId });
+    });
+
+    try {
+      await this.avatarStorage.remove(user.avatarUrl ?? null);
+    } catch (error) {
+      this.logger.error(`The picture of deleted account ${userId} was not removed`, error);
+    }
+    return { deleted: true };
   }
 
   async getMyPreferences(userId: string) {

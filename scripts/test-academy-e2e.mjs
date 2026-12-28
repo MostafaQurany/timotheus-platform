@@ -140,4 +140,17 @@ if(process.env.TEST_SMTP_CAPTURE_FILE){
   const resetLogin=(await call(`${api}/auth/login`,{method:'POST',body:{email:testEmail,password:'SyntheticReset1234'}})).data.tokens.accessToken;
   assert.ok((await call(`${api}/auth/me`,{token:resetLogin})).data.emailVerifiedAt);
 }
-console.log(`Passed ${checks} real HTTP checks across authentication, admissions, channel visibility, learning, events, CMS preview and publishing, and submissions.`);
+const leaving={email:`leaving-${id}@example.invalid`,password:testPassword,fullName:'Synthetic leaver'};
+const leaver=(await call(`${api}/auth/register`,{method:'POST',body:leaving,expected:201})).data.tokens;
+await call(`${api}/academy/admission-requests`,{method:'POST',token:leaver.accessToken,body:{applicantNote:'Synthetic application'},expected:201});
+const erase=`${api}/users/me/delete`;
+await call(erase,{method:'POST',body:{password:testPassword},expected:401});await call(erase,{method:'POST',token:leaver.accessToken,body:{},expected:400});
+await call(erase,{method:'POST',token:leaver.accessToken,body:{password:'WrongPassword1234'},expected:400});await call(`${api}/auth/me`,{token:leaver.accessToken});
+await call(erase,{method:'POST',token:admin,body:{password},expected:403});
+assert.equal((await call(erase,{method:'POST',token:leaver.accessToken,body:{password:testPassword}})).data.deleted,true);
+await call(`${api}/auth/me`,{token:leaver.accessToken,expected:401});await call(`${api}/auth/refresh`,{method:'POST',body:{refreshToken:leaver.refreshToken},expected:401});
+await call(`${api}/auth/login`,{method:'POST',body:{email:leaving.email,password:testPassword},expected:401});
+assert.ok(!JSON.stringify((await call(`${api}/admin/academy/admission-requests`,{token:admin})).data).includes(leaving.email),'the application went with the account');
+const again=(await call(`${api}/auth/register`,{method:'POST',body:leaving,expected:201})).data.tokens.accessToken;
+assert.equal((await call(`${api}/academy/admission-requests/me`,{token:again})).data,null,'the same address starts from nothing');
+console.log(`Passed ${checks} real HTTP checks across authentication, account deletion, admissions, channel visibility, learning, events, CMS preview and publishing, and submissions.`);

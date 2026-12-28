@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Patch,
   Post,
   Req,
@@ -20,6 +21,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { DeleteAccountDto } from '../dto/delete-account.dto';
 import { UpdateUserPreferencesDto } from '../dto/update-user-preferences.dto';
 import { UpdateUserProfileDto } from '../dto/update-user-profile.dto';
 import { UserAvatarStorageService } from '../services/user-avatar-storage.service';
@@ -110,6 +112,19 @@ export class UsersController {
     return {
       success: true,
       data: await this.usersService.deactivateMyAccount(req.user.id),
+    };
+  }
+
+  @Post('me/delete')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Permanently delete the authenticated user account and its data' })
+  async deleteMyAccount(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: DeleteAccountDto,
+  ) {
+    return {
+      success: true,
+      data: await this.usersService.deleteMyAccount(req.user.id, dto.password),
     };
   }
 

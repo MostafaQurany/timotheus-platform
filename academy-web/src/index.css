@@ -244,3 +244,17 @@ section[id] { scroll-margin-top: 90px; }
 
 /* Pictures across the site get soft corners; the full-width header and logos keep their own shape. */
 .academy-site main img:not(.academy-hero-image):not([class*="object-contain"]) { border-radius: 14px; }
+
+/* Privacy, terms and support pages. */
+.academy-legal { text-align:start;line-height:1.8;color:#09152c;overflow-wrap:break-word; }
+.academy-legal .academy-container { max-width:760px; }
+.academy-legal nav,.academy-legal nav span { display:flex;flex-wrap:wrap;gap:4px 20px; }
+.academy-legal nav { margin-bottom:32px;font-weight:600; }
+.academy-legal nav span { margin-inline-start:auto; }
+.academy-legal nav a { padding-block:8px; }
+.academy-legal h1 { line-height:1.25;font-weight:800; }
+.academy-legal h2 { font-size:22px;font-weight:700;margin-top:32px; }
+.academy-legal p,.academy-legal ul { margin-top:10px; }
+.academy-legal ul { list-style:disc;padding-inline-start:22px; }
+.academy-legal :is(p,li) a { text-decoration:underline; }
+@media (max-width:640px) { .academy-legal .academy-container { width:calc(100% - 40px); } }
